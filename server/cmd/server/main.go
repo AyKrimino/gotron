@@ -79,27 +79,6 @@ func newPlayer(
 	}
 }
 
-// TODO: move this to where it belongs
-var (
-	player1 = newPlayer(cellPlayer1, directionPlayer1, initialXPlayer1, initialYPlayer1)
-	player2 = newPlayer(cellPlayer2, directionPlayer2, initialXPlayer2, initialYPlayer2)
-)
-
-// TODO: make this inside a dedicated interface
-func getPlayerByID(playerID int8) *player {
-	if playerID == cellPlayer1 {
-		return player1
-	}
-	return player2
-}
-
-func getOpponentByPlayerID(playerID int8) *player {
-	if playerID == cellPlayer1 {
-		return player2
-	}
-	return player1
-}
-
 type arena struct {
 	height int
 	width  int
@@ -145,31 +124,42 @@ func newMathState(gameArena *arena, commandCh <-chan command, players ...*player
 	}
 }
 
+func (s *matchState) getPlayerByID(playerID int8) *player {
+	for _, p := range s.players {
+		if playerID == p.trailID {
+			return p
+		}
+	}
+	return nil
+}
+
 // TODO: make it handle more than one 2 players.
 func (s *matchState) handleCommand(cmd command) {
-	p := getPlayerByID(cmd.playerID)
-	o := getOpponentByPlayerID(cmd.playerID)
+	p := s.getPlayerByID(cmd.playerID) // TODO: handler errors in case of nil
 	nextX, nextY := p.getNextPosition(cmd.direction)
 
 	// case1: Hit a wall.
 	if nextX >= cols || nextX < 0 || nextY >= rows || nextY < 0 {
-		s.verdict = fmt.Sprintf("%d won", o.trailID)
+		s.verdict = fmt.Sprintf("player %d eliminated", p.trailID)
 		return
 	}
 
 	// case2: player cannot make a 180-degree turn.
 	if p.currDirection.isOpposite(cmd.direction) {
-		s.verdict = fmt.Sprintf("%d won", o.trailID)
+		// ignore as player cannot make this turn
+		slog.Warn("Player cannot turn 180-degree")
 		return
 	}
 
 	// case3: Enter a cell that already contains a trail.
 	// case4: Enter the same cell as another player.
 	if s.gameArena.grid[nextY][nextX] != cellEmpty {
-		s.verdict = fmt.Sprintf("%d won", o.trailID)
+		s.verdict = fmt.Sprintf("player %d eliminated", p.trailID)
 		return
 	}
 
+	p.currDirection = cmd.direction
+	p.currX, p.currY = nextX, nextY
 	s.gameArena.grid[nextY][nextX] = cmd.playerID
 }
 
@@ -185,6 +175,8 @@ func gameLoop(match *matchState) {
 }
 
 func main() {
+	player1 := newPlayer(cellPlayer1, directionPlayer1, initialXPlayer1, initialYPlayer1)
+	player2 := newPlayer(cellPlayer2, directionPlayer2, initialXPlayer2, initialYPlayer2)
 	gameArena := newArena(rows, cols, player1, player2)
 
 	slog.Info("Initialized player", "player1", player1)
