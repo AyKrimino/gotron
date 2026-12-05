@@ -11,8 +11,8 @@ func (p *player) getNextPosition(dir direction) (int, int) {
 	x, y := p.currX, p.currY
 
 	if dir.isOppositeTo(p.currDirection) {
-		// player's position stays the same.
-		return x, y
+		// if new direction is opposite to player's direction, we keep the currDirection
+		dir = p.currDirection
 	}
 
 	switch dir {
