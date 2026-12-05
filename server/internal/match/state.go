@@ -1,5 +1,7 @@
 package match
 
+import "fmt"
+
 const (
 	cellEmpty   int8 = 0
 	cellPlayer1 int8 = 1
@@ -14,6 +16,21 @@ const (
 	Player2Wins
 	MatchDraw
 )
+
+func (m matchResult) String() string {
+	switch m {
+	case MatchOngoing:
+		return "Match ongoing."
+	case Player1Wins:
+		return "Player 1 wins."
+	case Player2Wins:
+		return "Player 2 wins."
+	case MatchDraw:
+		return "Match draw."
+	default:
+		return ""
+	}
+}
 
 type matchState struct {
 	gameArena *arena
@@ -36,6 +53,14 @@ func (s *matchState) getPlayerByID(playerID int8) *player {
 		}
 	}
 	return nil
+}
+
+func (s *matchState) getPlayerState(playerID int8) string {
+	p := s.getPlayerByID(playerID)
+	if p != nil {
+		return fmt.Sprintf("Player %d -> (%d, %d)", playerID, p.currX, p.currY)
+	}
+	return ""
 }
 
 func (s *matchState) isMatchFinished() bool {

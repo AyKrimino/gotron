@@ -1,6 +1,10 @@
 package match
 
-import "time"
+import (
+	"fmt"
+	"log/slog"
+	"time"
+)
 
 const (
 	tickRate                   = 10 // 10 ticks per second (10Hz frequency). 100ms per between ticks.
@@ -15,26 +19,64 @@ const (
 )
 
 func createMatch() *matchState {
+	slog.Info("Match created.")
+
 	player1 := newPlayer(cellPlayer1, directionPlayer1, initialXPlayer1, initialYPlayer1)
+	slog.Info(fmt.Sprintf(
+		"Player 1: (%d, %d), facing %s.",
+		initialXPlayer1,
+		initialYPlayer1,
+		directionPlayer1,
+	))
+
 	player2 := newPlayer(cellPlayer2, directionPlayer2, initialXPlayer2, initialYPlayer2)
+	slog.Info(fmt.Sprintf(
+		"Player 2: (%d, %d), facing %s.",
+		initialXPlayer2,
+		initialYPlayer2,
+		directionPlayer2,
+	))
+
 	gameArena := newArena(rows, cols, player1, player2)
 	s := newMathState(gameArena, player1, player2)
 
 	return s
 }
 
+func mockClient(input *inputHandler) {
+	time.Sleep(2 * time.Second)
+
+	input.submit(command{
+		playerID:  cellPlayer1,
+		direction: Up,
+	})
+
+	input.submit(command{
+		playerID:  cellPlayer2,
+		direction: Up,
+	})
+}
+
 func StartMatchLoop() {
 	ticker := time.NewTicker(time.Second / tickRate)
 	defer ticker.Stop()
 
+	tickCount := 0
+
 	m := createMatch()
 	input := newInputHandler()
 
+	mockClient(input)
+
 	for range ticker.C {
 		if m.isMatchFinished() {
-			// match ended
+			slog.Info("Match ended.")
+			slog.Info(m.verdict.String())
 			return
 		}
 		simulateOneTick(m, input)
+		tickCount++
+		slog.Info(fmt.Sprintf("Tick %d: %s", tickCount, m.getPlayerState(cellPlayer1)))
+		slog.Info(fmt.Sprintf("Tick %d: %s", tickCount, m.getPlayerState(cellPlayer2)))
 	}
 }

@@ -26,11 +26,23 @@ func (d direction) isOppositeTo(d2 direction) bool {
 
 func (d direction) isValid() bool {
 	switch d {
-	case Up:
-	case Right:
-	case Down:
-	case Left:
+	case Up, Right, Down, Left:
 		return true
 	}
 	return false
+}
+
+func (d direction) String() string {
+	switch d {
+	case Up:
+		return "up"
+	case Right:
+		return "right"
+	case Down:
+		return "down"
+	case Left:
+		return "left"
+	default:
+		return "unknown"
+	}
 }
