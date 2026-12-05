@@ -72,8 +72,10 @@ func simulateOneTick(s *matchState, input *inputHandler) {
 		return
 	} else if player1Failed {
 		s.setMatchVerdict(Player2Wins)
+		return
 	} else if player2Failed {
 		s.setMatchVerdict(Player1Wins)
+		return
 	}
 
 	player1.setNewState(player1NextDir, *player1NextX, *player1NextY)
