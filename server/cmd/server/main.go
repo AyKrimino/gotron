@@ -12,12 +12,12 @@ import (
 func main() {
 	logger.Setup()
 
-	serverCfg, err := config.LoadServerConfig("config/server.yaml")
+	serverCfg, err := config.LoadServerConfig("server.yaml")
 	if err != nil {
 		slog.Warn("Error loading server config, using defaults", "config_err", err)
 	}
 
-	gameCfg, err := config.LoadGameConfig("config/game.yaml")
+	gameCfg, err := config.LoadGameConfig("game.yaml")
 	if err != nil {
 		slog.Warn("Error loading game config, using defaults", "config_err", err)
 	}
@@ -27,7 +27,7 @@ func main() {
 	m := match.NewManager(serverCfg, gameCfg)
 
 	for range 5 {
-		matchID := m.CreateMatch(2)
+		matchID, _ := m.CreateMatch(2)
 
 		go func(id int) {
 			client.Run(matchID, m)

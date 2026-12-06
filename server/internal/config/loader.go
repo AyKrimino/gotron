@@ -11,9 +11,6 @@ func LoadGameConfig(path string) (GameConfig, error) {
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return cfg, nil
-		}
 		return cfg, err
 	}
 
@@ -29,9 +26,6 @@ func LoadServerConfig(path string) (ServerConfig, error) {
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return cfg, nil
-		}
 		return cfg, err
 	}
 

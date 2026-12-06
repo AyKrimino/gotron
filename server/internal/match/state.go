@@ -14,6 +14,7 @@ const (
 	Player1Wins
 	Player2Wins
 	MatchDraw
+	MatchStopped
 )
 
 func (m matchResult) String() string {
@@ -28,6 +29,8 @@ func (m matchResult) String() string {
 		return "Player 2 wins."
 	case MatchDraw:
 		return "Match draw."
+	case MatchStopped:
+		return "Match stopped."
 	default:
 		return ""
 	}
@@ -77,8 +80,16 @@ func (s *matchState) isMatchReady() bool {
 	return s.result == MatchReady
 }
 
+func (s *matchState) isMatchRunning() bool {
+	return s.result == MatchOngoing
+}
+
 func (s *matchState) setMatchOngoing() {
 	s.result = MatchOngoing
+}
+
+func (s *matchState) setMatchStopped() {
+	s.result = MatchStopped
 }
 
 func (s *matchState) setMatchResult(res matchResult) {

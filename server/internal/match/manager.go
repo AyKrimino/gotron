@@ -14,10 +14,14 @@ type matchSession struct {
 	input *inputHandler
 }
 
-type Mangerer interface {
+type Manger interface {
 	Run()
-	CreateMatch(playersCount int) int
+	CreateMatch(playersCount int) (int, error)
 	SubmitCommand(matchID int, playerID int8, dir direction) error
+	GetMatch(matchID int) (*matchSession, error)
+	GetMatches() []*matchSession
+	StopMatch(matchID int) (*matchSession, error)
+	StopAllRunningMatches() error
 }
 
 type manager struct {
@@ -28,12 +32,57 @@ type manager struct {
 	matches []*matchSession
 }
 
-func NewManager(serverCfg config.ServerConfig, gameCfg config.GameConfig) Mangerer {
+func NewManager(serverCfg config.ServerConfig, gameCfg config.GameConfig) Manger {
 	return &manager{
 		matches:      make([]*matchSession, 0),
 		ServerConfig: serverCfg,
 		GameConfig:   gameCfg,
 	}
+}
+
+func (m *manager) GetMatch(matchID int) (*matchSession, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	if matchID < 0 || matchID >= len(m.matches) {
+		return nil, ErrMatchNotFound
+	}
+
+	return m.matches[matchID], nil
+}
+
+func (m *manager) GetMatches() []*matchSession {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	return m.matches
+}
+
+func (m *manager) StopMatch(matchID int) (*matchSession, error) {
+	match, err := m.GetMatch(matchID)
+	if err != nil {
+		return nil, err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	match.state.setMatchStopped()
+
+	return match, nil
+}
+
+func (m *manager) StopAllRunningMatches() error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	for _, match := range m.matches {
+		if match.state.isMatchRunning() {
+			match.state.setMatchStopped()
+		}
+	}
+
+	return nil
 }
 
 func (m *manager) SubmitCommand(matchID int, playerID int8, dir direction) error {
@@ -48,7 +97,7 @@ func (m *manager) SubmitCommand(matchID int, playerID int8, dir direction) error
 	return nil
 }
 
-func (m *manager) CreateMatch(playersCount int) int {
+func (m *manager) CreateMatch(playersCount int) (int, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -57,6 +106,9 @@ func (m *manager) CreateMatch(playersCount int) int {
 
 	players := make([]*player, playersCount)
 	spawnPositions := m.GameConfig.GetSpawnConfig(playersCount).Positions
+	if spawnPositions == nil {
+		return matchID, ErrUnsupportedPlayersCount
+	}
 
 	for i := range playersCount {
 		players[i] = newPlayer(
@@ -88,7 +140,7 @@ func (m *manager) CreateMatch(playersCount int) int {
 		session,
 	)
 
-	return matchID
+	return matchID, nil
 }
 
 func (m *manager) Run() {
