@@ -3,11 +3,13 @@ package match
 import (
 	"fmt"
 	"log/slog"
+	"sync"
 
 	"github.com/AyKrimino/gotron/internal/config"
 )
 
 type matchSession struct {
+	mu    sync.Mutex
 	state *matchState
 	input *inputHandler
 }
@@ -22,6 +24,7 @@ type manager struct {
 	config.ServerConfig
 	config.GameConfig
 
+	mu      sync.RWMutex
 	matches []*matchSession
 }
 
@@ -34,6 +37,9 @@ func NewManager(serverCfg config.ServerConfig, gameCfg config.GameConfig) Manger
 }
 
 func (m *manager) SubmitCommand(matchID int, playerID int8, dir direction) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	if matchID < 0 || matchID >= len(m.matches) {
 		return ErrMatchNotFound
 	}
@@ -43,6 +49,9 @@ func (m *manager) SubmitCommand(matchID int, playerID int8, dir direction) error
 }
 
 func (m *manager) CreateMatch(playersCount int) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
 	matchID := len(m.matches)
 	slog.Info(fmt.Sprintf("Match %d created", matchID))
 
@@ -84,14 +93,18 @@ func (m *manager) CreateMatch(playersCount int) int {
 
 func (m *manager) Run() {
 	for {
-		for i := range m.matches {
-			sess := m.matches[i]
+		m.mu.RLock()
+		for i, sess := range m.matches {
+			sess.mu.Lock()
 			if sess.state.isMatchReady() {
 				sess.state.setMatchOngoing()
+
 				go func(s *matchSession, matchID int) {
 					startMatchLoop(s, matchID, m.Server.TickRate)
 				}(sess, i)
 			}
+			sess.mu.Unlock()
 		}
+		m.mu.RUnlock()
 	}
 }
