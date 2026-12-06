@@ -1,9 +1,14 @@
 package match
 
-func processPendingCommands(input *inputHandler, player1, player2 *player) (direction, direction) {
-	player1Dir := player1.currDirection
-	player2Dir := player2.currDirection
+type playerMove struct {
+	player  *player
+	nextX   int
+	nextY   int
+	nextDir direction
+	failed  bool
+}
 
+func handlePendingCommands(input *inputHandler, moves []playerMove) {
 	for {
 		select {
 		case cmd := <-input.commandCh:
@@ -11,67 +16,126 @@ func processPendingCommands(input *inputHandler, player1, player2 *player) (dire
 				continue
 			}
 
-			switch cmd.playerID {
-			case player1.trailID:
-				if !cmd.direction.isOppositeTo(player1.currDirection) {
-					player1Dir = cmd.direction
-				}
-			case player2.trailID:
-				if !cmd.direction.isOppositeTo(player2.currDirection) {
-					player2Dir = cmd.direction
+			for i := range moves {
+				if moves[i].player.trailID == cmd.playerID && !cmd.direction.isOppositeTo(moves[i].player.currDirection) {
+					moves[i].nextDir = cmd.direction
+					break
 				}
 			}
-
 		default:
-			return player1Dir, player2Dir
+			return
 		}
 	}
 }
 
-// TODO: handle more than 2 players
-func simulateOneTick(s *matchState, input *inputHandler) {
-	var (
-		player1       = s.getPlayerByID(cellPlayer1)
-		player2       = s.getPlayerByID(cellPlayer2)
-		player1Failed = false
-		player2Failed = false
-	)
-	player1NextDir, player2NextDir := processPendingCommands(input, player1, player2)
+func getPlayerMoves(s *matchState, input *inputHandler) []playerMove {
+	moves := make([]playerMove, 0, len(s.players))
 
-	player1NextX, player1NextY := player1.getNextPosition(player1NextDir)
-	player2NextX, player2NextY := player2.getNextPosition(player2NextDir)
-
-	if !s.gameArena.isInBoundries(player1NextX, player1NextY) {
-		player1Failed = true
-	}
-	if !s.gameArena.isInBoundries(player2NextX, player2NextY) {
-		player2Failed = true
-	}
-	if s.gameArena.isCellOccupied(player1NextX, player1NextY) {
-		player1Failed = true
-	}
-	if s.gameArena.isCellOccupied(player2NextX, player2NextY) {
-		player2Failed = true
-	}
-	if player1NextX == player2NextX && player1NextY == player2NextY {
-		player1Failed = true
-		player2Failed = true
+	for _, p := range s.players {
+		moves = append(moves, playerMove{
+			player:  p,
+			nextDir: p.currDirection,
+		})
 	}
 
-	if player1Failed && player2Failed {
+	handlePendingCommands(input, moves)
+
+	for i := range moves {
+		p := moves[i].player
+
+		moves[i].nextX, moves[i].nextY = p.getNextPosition(moves[i].nextDir)
+	}
+
+	return moves
+}
+
+func checkCollisions(s *matchState, moves []playerMove) {
+	for i := range moves {
+		move := &moves[i]
+
+		if !s.gameArena.isInBoundries(move.nextX, move.nextY) {
+			move.failed = true
+		}
+
+		if s.gameArena.isCellOccupied(move.nextX, move.nextY) {
+			move.failed = true
+		}
+	}
+
+	// collisions between players (players choose the same move at the same time)
+	for i := range moves {
+		for j := i + 1; j < len(moves); j++ {
+			if moves[i].nextX == moves[j].nextX &&
+				moves[i].nextY == moves[j].nextY {
+				moves[i].failed = true
+				moves[j].failed = true
+			}
+		}
+	}
+}
+
+func applyMoves(s *matchState, moves []playerMove) {
+	for _, move := range moves {
+		move.player.setNewState(
+			move.nextDir,
+			move.nextX,
+			move.nextY,
+		)
+
+		_ = s.gameArena.markCell(
+			move.player.trailID,
+			move.nextX,
+			move.nextY,
+		)
+	}
+}
+
+func allPlayersFailed(moves []playerMove) bool {
+	for _, m := range moves {
+		if !m.failed {
+			return false
+		}
+	}
+	return true
+}
+
+func getWinner(moves []playerMove) *player {
+	winner := 0
+	p := new(player)
+
+	for _, m := range moves {
+		if !m.failed {
+			winner++
+			p = m.player
+		}
+	}
+
+	if winner == 1 {
+		return p
+	}
+	return nil
+}
+
+// matchEnded returns true only if there is only one surviving player or all the players are dead.
+func matchEnded(s *matchState, moves []playerMove) bool {
+	if allPlayersFailed(moves) {
 		s.setMatchVerdict(MatchDraw)
-		return
-	} else if player1Failed {
-		s.setMatchVerdict(Player2Wins)
-		return
-	} else if player2Failed {
-		s.setMatchVerdict(Player1Wins)
+		return true
+	} else if p := getWinner(moves); p != nil {
+		s.setMatchVerdict(matchResult(p.trailID))
+		return true
+	}
+	return false
+}
+
+func simulateOneTick(s *matchState, input *inputHandler) {
+	moves := getPlayerMoves(s, input)
+
+	checkCollisions(s, moves)
+
+	if matchEnded(s, moves) {
 		return
 	}
 
-	player1.setNewState(player1NextDir, player1NextX, player1NextY)
-	player2.setNewState(player2NextDir, player2NextX, player2NextY)
-	// TODO: handle errors
-	_ = s.gameArena.markCell(player1.trailID, player1NextX, player1NextY)
-	_ = s.gameArena.markCell(player2.trailID, player2NextX, player2NextY)
+	applyMoves(s, moves)
 }

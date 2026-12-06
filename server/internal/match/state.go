@@ -6,6 +6,7 @@ const (
 	cellEmpty   int8 = 0
 	cellPlayer1 int8 = 1
 	cellPlayer2 int8 = 2
+	cellPlayer3 int8 = 3
 )
 
 type matchResult uint8
@@ -14,6 +15,7 @@ const (
 	MatchOngoing matchResult = iota
 	Player1Wins
 	Player2Wins
+	Player3Wins
 	MatchDraw
 )
 
