@@ -55,7 +55,7 @@ func createMatch() *matchState {
 }
 
 func mockClient(input *inputHandler) {
-	time.Sleep(2 * time.Second)
+	time.Sleep(3 * (time.Second / tickRate)) // start sending commands in the third tick
 
 	input.submit(command{
 		playerID:  cellPlayer1,
@@ -82,7 +82,7 @@ func StartMatchLoop() {
 	m := createMatch()
 	input := newInputHandler()
 
-	mockClient(input)
+	go mockClient(input)
 
 	for range ticker.C {
 		if m.isMatchFinished() {

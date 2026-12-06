@@ -27,6 +27,8 @@ func (m matchResult) String() string {
 		return "Player 1 wins."
 	case Player2Wins:
 		return "Player 2 wins."
+	case Player3Wins:
+	    return "Player 3 wins."
 	case MatchDraw:
 		return "Match draw."
 	default:
