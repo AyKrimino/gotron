@@ -28,7 +28,7 @@ func (m matchResult) String() string {
 	case Player2Wins:
 		return "Player 2 wins."
 	case Player3Wins:
-	    return "Player 3 wins."
+		return "Player 3 wins."
 	case MatchDraw:
 		return "Match draw."
 	default:
@@ -37,16 +37,16 @@ func (m matchResult) String() string {
 }
 
 type matchState struct {
-	gameArena *arena
-	players   []*player
-	verdict   matchResult
+	arena   *arena
+	players []*player
+	result  matchResult
 }
 
-func newMathState(gameArena *arena, players ...*player) *matchState {
+func newMatchState(arena *arena, players ...*player) *matchState {
 	return &matchState{
-		gameArena: gameArena,
-		players:   players,
-		verdict:   MatchOngoing,
+		arena:   arena,
+		players: players,
+		result:  MatchOngoing,
 	}
 }
 
@@ -68,9 +68,9 @@ func (s *matchState) getPlayerState(playerID int8) string {
 }
 
 func (s *matchState) isMatchFinished() bool {
-	return s.verdict != MatchOngoing
+	return s.result != MatchOngoing
 }
 
-func (s *matchState) setMatchVerdict(res matchResult) {
-	s.verdict = res
+func (s *matchState) setMatchResult(res matchResult) {
+	s.result = res
 }

@@ -49,7 +49,7 @@ func createMatch() *matchState {
 	))
 
 	gameArena := newArena(rows, cols, player1, player2, player3)
-	s := newMathState(gameArena, player1, player2, player3)
+	s := newMatchState(gameArena, player1, player2, player3)
 
 	return s
 }
@@ -87,7 +87,7 @@ func StartMatchLoop() {
 	for range ticker.C {
 		if m.isMatchFinished() {
 			slog.Info("Match ended.")
-			slog.Info(m.verdict.String())
+			slog.Info(m.result.String())
 			return
 		}
 		simulateOneTick(m, input)

@@ -53,11 +53,11 @@ func checkCollisions(s *matchState, moves []playerMove) {
 	for i := range moves {
 		move := &moves[i]
 
-		if !s.gameArena.isInBoundries(move.nextX, move.nextY) {
+		if !s.arena.isInBoundries(move.nextX, move.nextY) {
 			move.failed = true
 		}
 
-		if s.gameArena.isCellOccupied(move.nextX, move.nextY) {
+		if s.arena.isCellOccupied(move.nextX, move.nextY) {
 			move.failed = true
 		}
 	}
@@ -76,13 +76,13 @@ func checkCollisions(s *matchState, moves []playerMove) {
 
 func applyMoves(s *matchState, moves []playerMove) {
 	for _, move := range moves {
-		move.player.setNewState(
+		move.player.moveTo(
 			move.nextDir,
 			move.nextX,
 			move.nextY,
 		)
 
-		_ = s.gameArena.markCell(
+		_ = s.arena.markCell(
 			move.player.trailID,
 			move.nextX,
 			move.nextY,
@@ -119,10 +119,10 @@ func getWinner(moves []playerMove) *player {
 // matchEnded returns true only if there is only one surviving player or all the players are dead.
 func matchEnded(s *matchState, moves []playerMove) bool {
 	if allPlayersFailed(moves) {
-		s.setMatchVerdict(MatchDraw)
+		s.setMatchResult(MatchDraw)
 		return true
 	} else if p := getWinner(moves); p != nil {
-		s.setMatchVerdict(matchResult(p.trailID))
+		s.setMatchResult(matchResult(p.trailID))
 		return true
 	}
 	return false

@@ -28,7 +28,7 @@ func (p *player) getNextPosition(dir direction) (int, int) {
 	return x, y
 }
 
-func (p *player) setNewState(newDir direction, newX, newY int) {
+func (p *player) moveTo(newDir direction, newX, newY int) {
 	p.currDirection = newDir
 	p.currX, p.currY = newX, newY
 }
