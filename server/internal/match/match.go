@@ -48,7 +48,7 @@ func mockClient(input *inputHandler) {
 
 	input.submit(command{
 		playerID:  cellPlayer1,
-		direction: Up,
+		direction: Down,
 	})
 
 	input.submit(command{
