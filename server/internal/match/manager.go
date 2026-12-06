@@ -13,7 +13,7 @@ func RunMatches() {
 	for i := 1; i <= 5; i++ {
 		go func(id int) {
 			defer wg.Done()
-			startMatchLoop(i)
+			startMatchLoop(id)
 		}(i)
 
 		time.Sleep(time.Second / time.Duration(i))
