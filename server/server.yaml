@@ -1,0 +1,2 @@
+server:
+  tick_rate: 10 # Hz

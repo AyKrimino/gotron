@@ -3,10 +3,10 @@ package match
 type direction uint8
 
 const (
-	Up direction = iota
-	Right
-	Down
-	Left
+	Up    direction = iota // 0
+	Right                  // 1
+	Down                   // 2
+	Left                   // 3
 )
 
 func (d direction) isOppositeTo(d2 direction) bool {

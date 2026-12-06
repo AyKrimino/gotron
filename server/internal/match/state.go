@@ -3,15 +3,14 @@ package match
 import "fmt"
 
 const (
-	cellEmpty   int8 = 0
-	cellPlayer1 int8 = 1
-	cellPlayer2 int8 = 2
+	cellEmpty int8 = 0
 )
 
 type matchResult uint8
 
 const (
-	MatchOngoing matchResult = iota
+	MatchReady matchResult = iota
+	MatchOngoing
 	Player1Wins
 	Player2Wins
 	MatchDraw
@@ -19,6 +18,8 @@ const (
 
 func (m matchResult) String() string {
 	switch m {
+	case MatchReady:
+		return "Match ready."
 	case MatchOngoing:
 		return "Match ongoing."
 	case Player1Wins:
@@ -42,7 +43,7 @@ func newMatchState(arena *arena, players ...*player) *matchState {
 	return &matchState{
 		arena:   arena,
 		players: players,
-		result:  MatchOngoing,
+		result:  MatchReady,
 	}
 }
 
@@ -70,6 +71,14 @@ func (s *matchState) getPlayerState(playerID int8) string {
 
 func (s *matchState) isMatchFinished() bool {
 	return s.result != MatchOngoing
+}
+
+func (s *matchState) isMatchReady() bool {
+	return s.result == MatchReady
+}
+
+func (s *matchState) setMatchOngoing() {
+	s.result = MatchOngoing
 }
 
 func (s *matchState) setMatchResult(res matchResult) {

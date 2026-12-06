@@ -6,79 +6,23 @@ import (
 	"time"
 )
 
-const (
-	tickRate                   = 10 // 10 ticks per second (10Hz frequency). 100ms per between ticks.
-	rows                       = 30
-	cols                       = 40
-	directionPlayer1 direction = Right
-	directionPlayer2 direction = Left
-	initialXPlayer1            = 5
-	initialXPlayer2            = 34
-	initialYPlayer1            = 15
-	initialYPlayer2            = 15
-)
-
-func mockCreateMatch(matchID int) *matchState {
-	slog.Info(fmt.Sprintf("Match %d created", matchID))
-
-	player1 := newPlayer(cellPlayer1, directionPlayer1, initialXPlayer1, initialYPlayer1)
-	slog.Info(fmt.Sprintf(
-		"Match %d/Player 1: (%d, %d), facing %s.",
-		matchID,
-		initialXPlayer1,
-		initialYPlayer1,
-		directionPlayer1,
-	))
-
-	player2 := newPlayer(cellPlayer2, directionPlayer2, initialXPlayer2, initialYPlayer2)
-	slog.Info(fmt.Sprintf(
-		"Match %d/Player 2: (%d, %d), facing %s.",
-		matchID,
-		initialXPlayer2,
-		initialYPlayer2,
-		directionPlayer2,
-	))
-
-	gameArena := newArena(rows, cols, player1, player2)
-	s := newMatchState(gameArena, player1, player2)
-
-	return s
-}
-
-func mockClient(input *inputHandler) {
-	time.Sleep(3 * (time.Second / tickRate)) // start sending commands in the third tick
-
-	input.submit(command{
-		playerID:  cellPlayer1,
-		direction: Down,
-	})
-
-	input.submit(command{
-		playerID:  cellPlayer2,
-		direction: Up,
-	})
-}
-
-func startMatchLoop(matchID int) {
-	ticker := time.NewTicker(time.Second / tickRate)
+func startMatchLoop(sess *matchSession, matchID, tickRate int) {
+	ticker := time.NewTicker(time.Second / time.Duration(tickRate))
 	defer ticker.Stop()
 
 	tickCount := 0
 
-	m := mockCreateMatch(matchID)
-	input := newInputHandler()
-
-	go mockClient(input)
-
 	for range ticker.C {
-		if m.isMatchFinished() {
+		if sess.state.isMatchFinished() {
 			slog.Info(fmt.Sprintf("Match %d ended.", matchID))
-			slog.Info(fmt.Sprintf("Match %d/%s", matchID, m.result.String()))
+			slog.Info(fmt.Sprintf("Match %d/%s", matchID, sess.state.result.String()))
 			return
 		}
-		simulateOneTick(m, input)
+		simulateOneTick(sess.state, sess.input)
 		tickCount++
-		slog.Info(fmt.Sprintf("Match %d/Tick %d: %s", matchID, tickCount, m.getPlayerState(cellPlayer1)))
-		slog.Info(fmt.Sprintf("Match %d/Tick %d: %s", matchID, tickCount, m.getPlayerState(cellPlayer2)))
+
+		for _, p := range sess.state.players {
+			slog.Info(fmt.Sprintf("Match %d/Tick %d: %s", matchID, tickCount, sess.state.getPlayerState(p.trailID)))
+		}
 	}
 }

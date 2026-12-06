@@ -1,0 +1,13 @@
+game:
+  arena:
+    rows: 30
+    cols: 40
+  rules:
+    max_players: 4
+  
+  spawns:
+    - player_count: 2
+      description: "Standard 1v1 setup"
+      positions:
+        - { x: 5, y: 15, direction: 1 }
+        - { x: 34, y: 15, direction: 3 }
