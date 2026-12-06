@@ -21,12 +21,13 @@ const (
 	initialYPlayer3            = 6
 )
 
-func createMatch() *matchState {
-	slog.Info("Match created.")
+func mockCreateMatch(matchID int) *matchState {
+	slog.Info(fmt.Sprintf("Match %d created", matchID))
 
 	player1 := newPlayer(cellPlayer1, directionPlayer1, initialXPlayer1, initialYPlayer1)
 	slog.Info(fmt.Sprintf(
-		"Player 1: (%d, %d), facing %s.",
+		"Match %d/Player 1: (%d, %d), facing %s.",
+		matchID,
 		initialXPlayer1,
 		initialYPlayer1,
 		directionPlayer1,
@@ -34,7 +35,8 @@ func createMatch() *matchState {
 
 	player2 := newPlayer(cellPlayer2, directionPlayer2, initialXPlayer2, initialYPlayer2)
 	slog.Info(fmt.Sprintf(
-		"Player 2: (%d, %d), facing %s.",
+		"Match %d/Player 2: (%d, %d), facing %s.",
+		matchID,
 		initialXPlayer2,
 		initialYPlayer2,
 		directionPlayer2,
@@ -42,7 +44,8 @@ func createMatch() *matchState {
 
 	player3 := newPlayer(cellPlayer3, directionPlayer3, initialXPlayer3, initialYPlayer3)
 	slog.Info(fmt.Sprintf(
-		"Player 3: (%d, %d), facing %s.",
+		"Match %d/Player 3: (%d, %d), facing %s.",
+		matchID,
 		initialXPlayer3,
 		initialYPlayer3,
 		directionPlayer3,
@@ -73,27 +76,27 @@ func mockClient(input *inputHandler) {
 	})
 }
 
-func StartMatchLoop() {
+func startMatchLoop(matchID int) {
 	ticker := time.NewTicker(time.Second / tickRate)
 	defer ticker.Stop()
 
 	tickCount := 0
 
-	m := createMatch()
+	m := mockCreateMatch(matchID)
 	input := newInputHandler()
 
 	go mockClient(input)
 
 	for range ticker.C {
 		if m.isMatchFinished() {
-			slog.Info("Match ended.")
+			slog.Info(fmt.Sprintf("Match %d ended.", matchID))
 			slog.Info(m.result.String())
 			return
 		}
 		simulateOneTick(m, input)
 		tickCount++
-		slog.Info(fmt.Sprintf("Tick %d: %s", tickCount, m.getPlayerState(cellPlayer1)))
-		slog.Info(fmt.Sprintf("Tick %d: %s", tickCount, m.getPlayerState(cellPlayer2)))
-		slog.Info(fmt.Sprintf("Tick %d: %s", tickCount, m.getPlayerState(cellPlayer3)))
+		slog.Info(fmt.Sprintf("Match %d/Tick %d: %s", matchID, tickCount, m.getPlayerState(cellPlayer1)))
+		slog.Info(fmt.Sprintf("Match %d/Tick %d: %s", matchID, tickCount, m.getPlayerState(cellPlayer2)))
+		slog.Info(fmt.Sprintf("Match %d/Tick %d: %s", matchID, tickCount, m.getPlayerState(cellPlayer3)))
 	}
 }

@@ -11,5 +11,5 @@ func main() {
     logger.Setup()
 
 	slog.Info("GoTron server started.")
-	match.StartMatchLoop()
+	match.RunMatches()
 }
