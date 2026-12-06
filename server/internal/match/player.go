@@ -5,6 +5,7 @@ type player struct {
 	currDirection direction
 	currX         int
 	currY         int
+	alive         bool
 }
 
 func (p *player) getNextPosition(dir direction) (int, int) {
@@ -39,5 +40,6 @@ func newPlayer(trailID int8, initialDirection direction, initialX, initialY int)
 		currDirection: initialDirection,
 		currX:         initialX,
 		currY:         initialY,
+		alive:         true,
 	}
 }

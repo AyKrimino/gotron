@@ -55,10 +55,12 @@ func checkCollisions(s *matchState, moves []playerMove) {
 
 		if !s.arena.isInBoundries(move.nextX, move.nextY) {
 			move.failed = true
+			move.player.alive = false
 		}
 
 		if s.arena.isCellOccupied(move.nextX, move.nextY) {
 			move.failed = true
+			move.player.alive = false
 		}
 	}
 
@@ -68,7 +70,9 @@ func checkCollisions(s *matchState, moves []playerMove) {
 			if moves[i].nextX == moves[j].nextX &&
 				moves[i].nextY == moves[j].nextY {
 				moves[i].failed = true
+				moves[i].player.alive = false
 				moves[j].failed = true
+				moves[j].player.alive = false
 			}
 		}
 	}
@@ -137,9 +141,9 @@ func simulateOneTick(s *matchState, input *inputHandler) {
 
 	checkCollisions(s, moves)
 
+	applyMoves(s, moves)
+
 	if matchEnded(s, moves) {
 		return
 	}
-
-	applyMoves(s, moves)
 }

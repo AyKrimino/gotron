@@ -90,7 +90,7 @@ func startMatchLoop(matchID int) {
 	for range ticker.C {
 		if m.isMatchFinished() {
 			slog.Info(fmt.Sprintf("Match %d ended.", matchID))
-			slog.Info(m.result.String())
+			slog.Info(fmt.Sprintf("Match %d/%s", matchID, m.result.String()))
 			return
 		}
 		simulateOneTick(m, input)

@@ -62,7 +62,12 @@ func (s *matchState) getPlayerByID(playerID int8) *player {
 func (s *matchState) getPlayerState(playerID int8) string {
 	p := s.getPlayerByID(playerID)
 	if p != nil {
-		return fmt.Sprintf("Player %d -> (%d, %d)", playerID, p.currX, p.currY)
+		status := "Alive"
+		if !p.alive {
+			status = "Eliminated"
+		}
+
+		return fmt.Sprintf("Player %d -> (%d, %d) [%s]", playerID, p.currX, p.currY, status)
 	}
 	return ""
 }
