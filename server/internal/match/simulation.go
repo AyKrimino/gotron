@@ -76,6 +76,10 @@ func checkCollisions(s *matchState, moves []playerMove) {
 
 func applyMoves(s *matchState, moves []playerMove) {
 	for _, move := range moves {
+		if move.failed {
+			continue
+		}
+
 		move.player.moveTo(
 			move.nextDir,
 			move.nextX,
