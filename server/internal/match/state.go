@@ -6,7 +6,6 @@ const (
 	cellEmpty   int8 = 0
 	cellPlayer1 int8 = 1
 	cellPlayer2 int8 = 2
-	cellPlayer3 int8 = 3
 )
 
 type matchResult uint8
@@ -15,7 +14,6 @@ const (
 	MatchOngoing matchResult = iota
 	Player1Wins
 	Player2Wins
-	Player3Wins
 	MatchDraw
 )
 
@@ -27,8 +25,6 @@ func (m matchResult) String() string {
 		return "Player 1 wins."
 	case Player2Wins:
 		return "Player 2 wins."
-	case Player3Wins:
-		return "Player 3 wins."
 	case MatchDraw:
 		return "Match draw."
 	default:
