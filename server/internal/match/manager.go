@@ -28,6 +28,8 @@ type manager struct {
 	config.ServerConfig
 	config.GameConfig
 
+	matchCh chan int
+
 	mu      sync.RWMutex
 	matches []*matchSession
 }
@@ -37,6 +39,7 @@ func NewManager(serverCfg config.ServerConfig, gameCfg config.GameConfig) Manger
 		matches:      make([]*matchSession, 0),
 		ServerConfig: serverCfg,
 		GameConfig:   gameCfg,
+		matchCh:      make(chan int, 100),
 	}
 }
 
@@ -144,23 +147,30 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 	)
 	m.mu.Unlock()
 
+	m.matchCh <- matchID
+
 	return matchID, nil
 }
 
 func (m *manager) Run() {
 	for {
-		m.mu.RLock()
-		for i, sess := range m.matches {
-			sess.mu.Lock()
+		select {
+		case matchID := <-m.matchCh:
+			m.mu.RLock()
+
+			if matchID < 0 || matchID >= len(m.matches) {
+				m.mu.RUnlock()
+				continue
+			}
+
+			sess := m.matches[matchID]
 			if sess.state.isMatchReady() {
 				sess.state.setMatchOngoing()
 
-				go func(s *matchSession, matchID int) {
-					startMatchLoop(s, matchID, m.Server.TickRate)
-				}(sess, i)
+				go startMatchLoop(sess, matchID, m.Server.TickRate)
 			}
-			sess.mu.Unlock()
+
+			m.mu.RUnlock()
 		}
-		m.mu.RUnlock()
 	}
 }

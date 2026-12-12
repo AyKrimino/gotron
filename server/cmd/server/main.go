@@ -2,6 +2,10 @@ package main
 
 import (
 	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/AyKrimino/gotron/cmd/client"
 	"github.com/AyKrimino/gotron/internal/config"
@@ -10,6 +14,9 @@ import (
 )
 
 func main() {
+	stopCh := make(chan os.Signal, 1)
+	signal.Notify(stopCh, syscall.SIGINT, syscall.SIGTERM)
+
 	logger.Setup()
 
 	serverCfg, err := config.LoadServerConfig("server.yaml")
@@ -26,13 +33,19 @@ func main() {
 
 	m := match.NewManager(serverCfg, gameCfg)
 
-	for range 5 {
+	go m.Run()
+
+	for range 100 {
 		matchID, _ := m.CreateMatch(2)
 
 		go func(id int) {
-			client.Run(matchID, m)
+			client.Run(id, m)
 		}(matchID)
+
+		time.Sleep(1 * time.Millisecond)
 	}
 
-	m.Run()
+	<-stopCh
+
+	slog.Info("Received shutdown signal, stopping match manager")
 }
