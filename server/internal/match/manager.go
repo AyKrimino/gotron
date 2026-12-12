@@ -55,7 +55,10 @@ func (m *manager) GetMatches() []*matchSession {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	return m.matches
+	matches := make([]*matchSession, len(m.matches))
+	copy(matches, m.matches)
+
+	return matches
 }
 
 func (m *manager) StopMatch(matchID int) (*matchSession, error) {
@@ -64,8 +67,8 @@ func (m *manager) StopMatch(matchID int) (*matchSession, error) {
 		return nil, err
 	}
 
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	match.mu.Lock()
+	defer match.mu.Unlock()
 
 	match.state.setMatchStopped()
 
@@ -99,7 +102,6 @@ func (m *manager) SubmitCommand(matchID int, playerID int8, dir direction) error
 
 func (m *manager) CreateMatch(playersCount int) (int, error) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
 
 	matchID := len(m.matches)
 	slog.Info(fmt.Sprintf("Match %d created", matchID))
@@ -107,6 +109,7 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 	players := make([]*player, playersCount)
 	spawnPositions := m.GameConfig.GetSpawnConfig(playersCount).Positions
 	if spawnPositions == nil {
+		m.mu.Unlock()
 		return matchID, ErrUnsupportedPlayersCount
 	}
 
@@ -139,6 +142,7 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 		m.matches,
 		session,
 	)
+	m.mu.Unlock()
 
 	return matchID, nil
 }
