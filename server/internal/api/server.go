@@ -46,7 +46,7 @@ func newRouter() http.Handler {
 
 	mux.HandleFunc("GET /health", healthHandler)
 
-	return mux
+	return loggingMiddleware(mux)
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
@@ -55,26 +55,49 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) Start(ctx context.Context) error {
-    slog.Info("HTTP Server listening on", "http_addr", s.Addr)
+	slog.Info("HTTP Server listening on", "http_addr", s.Addr)
 
-    go func() {
-        <-ctx.Done()
+	go func() {
+		<-ctx.Done()
 
-        shutdownCtx, cancel := context.WithTimeout(
-            context.Background(),
-            10*time.Second,
-        )
-        defer cancel()
+		shutdownCtx, cancel := context.WithTimeout(
+			context.Background(),
+			10*time.Second,
+		)
+		defer cancel()
 
-        if err := s.Shutdown(shutdownCtx); err != nil {
-            slog.Error("HTTP server shutdown failed", "error", err)
-        }
-    }()
+		if err := s.Shutdown(shutdownCtx); err != nil {
+			slog.Error("HTTP server shutdown failed", "error", err)
+		}
+	}()
 
-    err := s.ListenAndServe()
-    if err != nil && !errors.Is(err, http.ErrServerClosed) {
-        return err
-    }
+	err := s.ListenAndServe()
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
 
-    return nil
+	return nil
+}
+
+func loggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+
+		slog.Info(
+			"HTTP request started",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"remote_addr", r.RemoteAddr,
+		)
+
+		next.ServeHTTP(w, r)
+
+		slog.Info(
+			"HTTP request completed",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"remote_addr", r.RemoteAddr,
+			"duration", time.Since(start),
+		)
+	})
 }
