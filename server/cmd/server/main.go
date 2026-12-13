@@ -8,7 +8,7 @@ import (
 	"syscall"
 
 	"github.com/AyKrimino/gotron/cmd/client"
-	api "github.com/AyKrimino/gotron/internal"
+	"github.com/AyKrimino/gotron/internal/api"
 	"github.com/AyKrimino/gotron/internal/config"
 	"github.com/AyKrimino/gotron/internal/logger"
 	"github.com/AyKrimino/gotron/internal/match"
