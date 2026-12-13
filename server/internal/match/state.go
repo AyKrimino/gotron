@@ -11,8 +11,7 @@ type matchResult uint8
 const (
 	MatchReady matchResult = iota
 	MatchOngoing
-	Player1Wins
-	Player2Wins
+	MatchWon
 	MatchDraw
 	MatchStopped
 )
@@ -23,10 +22,8 @@ func (m matchResult) String() string {
 		return "Match ready."
 	case MatchOngoing:
 		return "Match ongoing."
-	case Player1Wins:
-		return "Player 1 wins."
-	case Player2Wins:
-		return "Player 2 wins."
+	case MatchWon:
+		return "Match won."
 	case MatchDraw:
 		return "Match draw."
 	case MatchStopped:
@@ -37,9 +34,10 @@ func (m matchResult) String() string {
 }
 
 type matchState struct {
-	arena   *arena
-	players []*player
-	result  matchResult
+	arena    *arena
+	players  []*player
+	result   matchResult
+	winnerID int8
 }
 
 func newMatchState(arena *arena, players ...*player) *matchState {
@@ -98,4 +96,17 @@ func (s *matchState) setMatchStopped() {
 
 func (s *matchState) setMatchResult(res matchResult) {
 	s.result = res
+}
+
+func (s *matchState) setMatchWinner(p *player) {
+	s.result = MatchWon
+	s.winnerID = p.trailID
+}
+
+func (s *matchState) getMatchWinner() *player {
+	if s.result != MatchWon {
+		return nil
+	}
+
+	return s.getPlayerByID(s.winnerID)
 }

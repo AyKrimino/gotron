@@ -129,10 +129,13 @@ func matchEnded(s *matchState, moves []playerMove) bool {
 	if allPlayersFailed(moves) {
 		s.setMatchResult(MatchDraw)
 		return true
-	} else if p := getWinner(moves); p != nil {
-		s.setMatchResult(matchResult(p.trailID))
+	}
+
+	if p := getWinner(moves); p != nil {
+		s.setMatchWinner(p)
 		return true
 	}
+
 	return false
 }
 
