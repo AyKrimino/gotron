@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"sync"
 
 	"github.com/AyKrimino/gotron/internal/config"
@@ -20,7 +21,7 @@ type Manager interface {
 	CreateMatch(playersCount int) (int, error)
 	SubmitCommand(matchID int, playerID int8, dir direction) error
 	GetMatch(matchID int) (*matchSession, error)
-	GetMatches() []*matchSession
+	GetMatches() map[int]*matchSession
 	StopMatch(matchID int) (*matchSession, error)
 	StopAllRunningMatches() error
 }
@@ -32,14 +33,14 @@ type manager struct {
 	matchCh chan int
 
 	mu           sync.RWMutex
-	matches      []*matchSession
+	matches      map[int]*matchSession
 	shuttingDown bool
 	wg           sync.WaitGroup
 }
 
 func NewManager(serverCfg config.ServerConfig, gameCfg config.GameConfig) Manager {
 	return &manager{
-		matches:      make([]*matchSession, 0),
+		matches:      make(map[int]*matchSession, 0),
 		ServerConfig: serverCfg,
 		GameConfig:   gameCfg,
 		matchCh:      make(chan int, 100),
@@ -47,23 +48,37 @@ func NewManager(serverCfg config.ServerConfig, gameCfg config.GameConfig) Manage
 	}
 }
 
+func (m *manager) getNextMatchID() int {
+	mx := -1
+
+	for id := range m.matches {
+		if id > mx {
+			mx = id
+		}
+	}
+
+	return mx + 1
+}
+
 func (m *manager) GetMatch(matchID int) (*matchSession, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	if matchID < 0 || matchID >= len(m.matches) {
+	match, ok := m.matches[matchID]
+	if !ok {
 		return nil, ErrMatchNotFound
 	}
 
-	return m.matches[matchID], nil
+	return match, nil
 }
 
-func (m *manager) GetMatches() []*matchSession {
+func (m *manager) GetMatches() map[int]*matchSession {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
-	matches := make([]*matchSession, len(m.matches))
-	copy(matches, m.matches)
+	matches := make(map[int]*matchSession)
+
+	maps.Copy(matches, m.matches)
 
 	return matches
 }
@@ -87,23 +102,25 @@ func (m *manager) StopAllRunningMatches() error {
 	defer m.mu.Unlock()
 
 	for _, match := range m.matches {
+		match.mu.Lock()
 		if match.state.isMatchRunning() {
 			match.state.setMatchStopped()
 		}
+		match.mu.Unlock()
 	}
 
 	return nil
 }
 
 func (m *manager) SubmitCommand(matchID int, playerID int8, dir direction) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if matchID < 0 || matchID >= len(m.matches) {
-		return ErrMatchNotFound
+	match, err := m.GetMatch(matchID)
+	if err != nil {
+		return err
 	}
 
-	m.matches[matchID].input.submitCommand(command{playerID: playerID, direction: dir})
+	// no need to lock the match session here, as it is already locked in the startMatchLoop
+	match.input.submitCommand(command{playerID: playerID, direction: dir})
+
 	return nil
 }
 
@@ -115,7 +132,7 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 		return -1, ErrCannotCreateMatchWhileShuttingDown
 	}
 
-	matchID := len(m.matches)
+	matchID := m.getNextMatchID()
 	slog.Info(fmt.Sprintf("Match %d created", matchID))
 
 	players := make([]*player, playersCount)
@@ -149,10 +166,7 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 		input: newInputHandler(),
 	}
 
-	m.matches = append(
-		m.matches,
-		session,
-	)
+	m.matches[matchID] = session
 
 	m.matchCh <- matchID
 
@@ -163,14 +177,14 @@ func (m *manager) Run(ctx context.Context) {
 	for {
 		select {
 		case matchID := <-m.matchCh:
-			m.mu.RLock()
-
-			if matchID < 0 || matchID >= len(m.matches) {
-				m.mu.RUnlock()
+			sess, err := m.GetMatch(matchID)
+			if err != nil {
 				continue
 			}
 
-			sess := m.matches[matchID]
+			m.mu.RLock()
+
+			sess.mu.Lock()
 			if sess.state.isMatchReady() {
 				sess.state.setMatchOngoing()
 
@@ -178,6 +192,7 @@ func (m *manager) Run(ctx context.Context) {
 					startMatchLoop(sess, matchID, m.Server.TickRate)
 				})
 			}
+			sess.mu.Unlock()
 
 			m.mu.RUnlock()
 		case <-ctx.Done():

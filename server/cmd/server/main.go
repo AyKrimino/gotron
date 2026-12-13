@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"github.com/AyKrimino/gotron/cmd/client"
 	"github.com/AyKrimino/gotron/internal/config"
@@ -51,7 +50,6 @@ func main() {
 			client.Run(id, m)
 		}(matchID)
 
-		time.Sleep(1 * time.Millisecond)
 	}
 
 	<-stopCh
