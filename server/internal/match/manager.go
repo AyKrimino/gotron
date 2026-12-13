@@ -189,7 +189,7 @@ func (m *manager) Run(ctx context.Context) {
 				sess.state.setMatchOngoing()
 
 				m.wg.Go(func() {
-					startMatchLoop(sess, matchID, m.Server.TickRate)
+					startMatchLoop(ctx, sess, matchID, m.Server.TickRate)
 				})
 			}
 			sess.mu.Unlock()
