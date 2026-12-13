@@ -129,7 +129,7 @@ func (m *manager) JoinMatch(matchID int) error {
 	m.mu.Lock()
 	if m.shuttingDown {
 		m.mu.Unlock()
-		return ErrCannotCreateMatchWhileShuttingDown
+		return ErrCannotJoinMatchWhileShuttingDown
 	}
 	m.mu.Unlock()
 

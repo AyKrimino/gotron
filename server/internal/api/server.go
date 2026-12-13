@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/AyKrimino/gotron/internal/config"
@@ -25,20 +26,21 @@ type server struct {
 }
 
 func NewServer(serverCfg config.ServerConfig, manager match.Manager) Server {
-	httpServer := &http.Server{
+	s := &server{
+		ServerConfig: serverCfg,
+		manager:      manager,
+	}
+
+	s.Server = &http.Server{
 		Addr:              fmt.Sprintf("%s:%d", serverCfg.Server.Host, serverCfg.Server.Port),
-		Handler:           newRouter(),
+		Handler:           s.newRouter(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       1 * time.Second,
 		WriteTimeout:      1 * time.Second,
 		IdleTimeout:       30 * time.Second,
 	}
 
-	return &server{
-		ServerConfig: serverCfg,
-		manager:      manager,
-		Server:       httpServer,
-	}
+	return s
 }
 
 type guest struct {
@@ -52,11 +54,22 @@ func (g *guest) validate() error {
 	return nil
 }
 
-func newRouter() http.Handler {
+type createMatchReq struct {
+	Username     string `json:"username"`
+	PlayersCount int    `json:"players_count"`
+}
+
+type joinMatchReq struct {
+	Username string `json:"username"`
+}
+
+func (s *server) newRouter() http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /api/v1/health", healthHandler)
-	mux.HandleFunc("POST /api/v1/players/guest", guestHandler)
+	mux.HandleFunc("GET /api/v1/health", s.healthHandler)
+	mux.HandleFunc("POST /api/v1/players/guest", s.createGuestHandler)
+	mux.HandleFunc("POST /api/v1/matches", s.createMatchHandler)
+	mux.HandleFunc("POST /api/v1/matches/{id}/join", s.joinMatchHandler)
 
 	return loggingMiddleware(mux)
 }
@@ -86,7 +99,7 @@ func (s *server) Start(ctx context.Context) error {
 	return nil
 }
 
-func guestHandler(w http.ResponseWriter, r *http.Request) {
+func (s *server) createGuestHandler(w http.ResponseWriter, r *http.Request) {
 	g := &guest{}
 
 	if err := json.NewDecoder(r.Body).Decode(g); err != nil {
@@ -104,7 +117,79 @@ func guestHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, g)
 }
 
-func healthHandler(w http.ResponseWriter, r *http.Request) {
+func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
+	c := &createMatchReq{}
+
+	if err := json.NewDecoder(r.Body).Decode(c); err != nil {
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	// TODO: check user/guest existence before creating match
+
+	matchID, err := s.manager.CreateMatch(c.PlayersCount)
+	if err != nil {
+		if errors.Is(err, match.ErrCannotCreateMatchWhileShuttingDown) {
+			http.Error(w, err.Error(), http.StatusServiceUnavailable)
+			return
+		}
+		if errors.Is(err, match.ErrUnsupportedPlayersCount) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, map[string]int{"match_id": matchID})
+}
+
+func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
+	j := &joinMatchReq{}
+
+	matchIDStr := r.PathValue("id")
+	if matchIDStr == "" {
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+	matchID, err := strconv.Atoi(matchIDStr)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(j); err != nil {
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	// TODO: check user/guest existence before creating match
+	err = s.manager.JoinMatch(matchID)
+	if err != nil {
+		if errors.Is(err, match.ErrCannotJoinMatchWhileShuttingDown) {
+			http.Error(w, err.Error(), http.StatusServiceUnavailable)
+			return
+		}
+		if errors.Is(err, match.ErrMatchNotFound) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		if errors.Is(err, match.ErrMatchIsNotJoinable) {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		if errors.Is(err, match.ErrMatchAlreadyFull) {
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		}
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, map[string]int{"match_id": matchID})
+}
+
+func (s *server) healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
