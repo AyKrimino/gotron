@@ -7,6 +7,9 @@ import (
 )
 
 func startMatchLoop(sess *matchSession, matchID, tickRate int) {
+	sess.mu.Lock()
+	defer sess.mu.Unlock()
+
 	ticker := time.NewTicker(time.Second / time.Duration(tickRate))
 	defer ticker.Stop()
 

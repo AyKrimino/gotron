@@ -1,6 +1,7 @@
 package match
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -15,7 +16,7 @@ type matchSession struct {
 }
 
 type Manger interface {
-	Run()
+	Run(ctx context.Context)
 	CreateMatch(playersCount int) (int, error)
 	SubmitCommand(matchID int, playerID int8, dir direction) error
 	GetMatch(matchID int) (*matchSession, error)
@@ -30,8 +31,10 @@ type manager struct {
 
 	matchCh chan int
 
-	mu      sync.RWMutex
-	matches []*matchSession
+	mu           sync.RWMutex
+	matches      []*matchSession
+	shuttingDown bool
+	wg           sync.WaitGroup
 }
 
 func NewManager(serverCfg config.ServerConfig, gameCfg config.GameConfig) Manger {
@@ -40,6 +43,7 @@ func NewManager(serverCfg config.ServerConfig, gameCfg config.GameConfig) Manger
 		ServerConfig: serverCfg,
 		GameConfig:   gameCfg,
 		matchCh:      make(chan int, 100),
+		shuttingDown: false,
 	}
 }
 
@@ -105,6 +109,11 @@ func (m *manager) SubmitCommand(matchID int, playerID int8, dir direction) error
 
 func (m *manager) CreateMatch(playersCount int) (int, error) {
 	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if m.shuttingDown {
+		return -1, ErrCannotCreateMatchWhileShuttingDown
+	}
 
 	matchID := len(m.matches)
 	slog.Info(fmt.Sprintf("Match %d created", matchID))
@@ -112,7 +121,6 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 	players := make([]*player, playersCount)
 	spawnPositions := m.GameConfig.GetSpawnConfig(playersCount).Positions
 	if spawnPositions == nil {
-		m.mu.Unlock()
 		return matchID, ErrUnsupportedPlayersCount
 	}
 
@@ -145,14 +153,13 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 		m.matches,
 		session,
 	)
-	m.mu.Unlock()
 
 	m.matchCh <- matchID
 
 	return matchID, nil
 }
 
-func (m *manager) Run() {
+func (m *manager) Run(ctx context.Context) {
 	for {
 		select {
 		case matchID := <-m.matchCh:
@@ -167,10 +174,23 @@ func (m *manager) Run() {
 			if sess.state.isMatchReady() {
 				sess.state.setMatchOngoing()
 
-				go startMatchLoop(sess, matchID, m.Server.TickRate)
+				m.wg.Go(func() {
+					startMatchLoop(sess, matchID, m.Server.TickRate)
+				})
 			}
 
 			m.mu.RUnlock()
+		case <-ctx.Done():
+			slog.Info("Shutdown signal received")
+
+			m.mu.Lock()
+			m.shuttingDown = true
+			m.mu.Unlock()
+
+			m.wg.Wait()
+
+			slog.Info("All matches stopped")
+			return
 		}
 	}
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -33,9 +34,17 @@ func main() {
 
 	m := match.NewManager(serverCfg, gameCfg)
 
-	go m.Run()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
-	for range 100 {
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+		m.Run(ctx)
+	}()
+
+	for range 2 {
 		matchID, _ := m.CreateMatch(2)
 
 		go func(id int) {
@@ -48,4 +57,9 @@ func main() {
 	<-stopCh
 
 	slog.Info("Received shutdown signal, stopping match manager")
+
+	cancel()
+
+	<-done
+	slog.Info("Server shutdown complete")
 }

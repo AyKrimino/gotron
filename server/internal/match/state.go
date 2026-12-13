@@ -76,6 +76,10 @@ func (s *matchState) isMatchFinished() bool {
 	return s.result != MatchOngoing
 }
 
+func (s *matchState) isMatchStopped() bool {
+	return s.result == MatchStopped
+}
+
 func (s *matchState) isMatchReady() bool {
 	return s.result == MatchReady
 }
