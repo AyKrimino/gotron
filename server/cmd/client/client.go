@@ -7,7 +7,7 @@ import (
 	"github.com/AyKrimino/gotron/internal/match"
 )
 
-func Run(matchID int, m match.Manger) {
+func Run(matchID int, m match.Manager) {
 	time.Sleep(time.Second / time.Duration(5))
 
 	if err := m.SubmitCommand(matchID, 1, match.Down); err != nil {

@@ -15,7 +15,7 @@ type matchSession struct {
 	input *inputHandler
 }
 
-type Manger interface {
+type Manager interface {
 	Run(ctx context.Context)
 	CreateMatch(playersCount int) (int, error)
 	SubmitCommand(matchID int, playerID int8, dir direction) error
@@ -37,7 +37,7 @@ type manager struct {
 	wg           sync.WaitGroup
 }
 
-func NewManager(serverCfg config.ServerConfig, gameCfg config.GameConfig) Manger {
+func NewManager(serverCfg config.ServerConfig, gameCfg config.GameConfig) Manager {
 	return &manager{
 		matches:      make([]*matchSession, 0),
 		ServerConfig: serverCfg,
