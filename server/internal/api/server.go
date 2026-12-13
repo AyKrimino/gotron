@@ -41,17 +41,24 @@ func NewServer(serverCfg config.ServerConfig, manager match.Manager) Server {
 	}
 }
 
+type guest struct {
+	Username string `json:"username"`
+}
+
+func (g *guest) validate() error {
+	if g.Username == "" {
+		return ErrUsernameIsRequired
+	}
+	return nil
+}
+
 func newRouter() http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /health", healthHandler)
+	mux.HandleFunc("GET /api/v1/health", healthHandler)
+	mux.HandleFunc("POST /api/v1/players/guest", guestHandler)
 
 	return loggingMiddleware(mux)
-}
-
-func healthHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 }
 
 func (s *server) Start(ctx context.Context) error {
@@ -79,6 +86,39 @@ func (s *server) Start(ctx context.Context) error {
 	return nil
 }
 
+func guestHandler(w http.ResponseWriter, r *http.Request) {
+	g := &guest{}
+
+	if err := json.NewDecoder(r.Body).Decode(g); err != nil {
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	if err := g.validate(); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	// TODO: add creation logic
+
+	writeJSON(w, http.StatusCreated, g)
+}
+
+func healthHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func writeJSON(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		slog.Error("Failed to encode response", "error", err)
+	}
+}
+
 func loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -101,3 +141,5 @@ func loggingMiddleware(next http.Handler) http.Handler {
 		)
 	})
 }
+
+var ErrUsernameIsRequired = errors.New("username is required")
