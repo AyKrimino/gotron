@@ -6,6 +6,18 @@ type player struct {
 	currX         int
 	currY         int
 	alive         bool
+	joined        bool
+}
+
+func newPlayer(trailID int8, initialDirection direction, initialX, initialY int) *player {
+	return &player{
+		trailID:       trailID,
+		currDirection: initialDirection,
+		currX:         initialX,
+		currY:         initialY,
+		alive:         true,
+		joined:        false,
+	}
 }
 
 func (p *player) getNextPosition(dir direction) (int, int) {
@@ -34,12 +46,6 @@ func (p *player) moveTo(newDir direction, newX, newY int) {
 	p.currX, p.currY = newX, newY
 }
 
-func newPlayer(trailID int8, initialDirection direction, initialX, initialY int) *player {
-	return &player{
-		trailID:       trailID,
-		currDirection: initialDirection,
-		currX:         initialX,
-		currY:         initialY,
-		alive:         true,
-	}
+func (p *player) setPlayerJoined() {
+	p.joined = true
 }

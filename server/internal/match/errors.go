@@ -7,4 +7,7 @@ var (
 	ErrMatchNotFound                      = errors.New("match not found")
 	ErrUnsupportedPlayersCount            = errors.New("unsupported players count")
 	ErrCannotCreateMatchWhileShuttingDown = errors.New("cannot create match while shutting down")
+	ErrCannotJoinMatchWhileShuttingDown   = errors.New("cannot join match while shutting down")
+	ErrMatchAlreadyFull                   = errors.New("match already full")
+	ErrMatchIsNotJoinable                 = errors.New("match is not joinable")
 )

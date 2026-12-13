@@ -45,6 +45,7 @@ func main() {
 
 	for range 2 {
 		matchID, _ := m.CreateMatch(2)
+		_ = m.JoinMatch(matchID) // let player 2 join here
 
 		go func(id int) {
 			client.Run(id, m)

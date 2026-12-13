@@ -9,7 +9,8 @@ const (
 type matchResult uint8
 
 const (
-	MatchReady matchResult = iota
+	MatchWaiting matchResult = iota
+	MatchReady
 	MatchOngoing
 	MatchWon
 	MatchDraw
@@ -18,6 +19,8 @@ const (
 
 func (m matchResult) String() string {
 	switch m {
+	case MatchWaiting:
+		return "Match waiting."
 	case MatchReady:
 		return "Match ready."
 	case MatchOngoing:
@@ -44,7 +47,7 @@ func newMatchState(arena *arena, players ...*player) *matchState {
 	return &matchState{
 		arena:   arena,
 		players: players,
-		result:  MatchReady,
+		result:  MatchWaiting,
 	}
 }
 
@@ -55,6 +58,15 @@ func (s *matchState) getPlayerByID(playerID int8) *player {
 		}
 	}
 	return nil
+}
+
+func (s *matchState) allPlayersJoined() bool {
+	for _, p := range s.players {
+		if !p.joined {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *matchState) getPlayerState(playerID int8) string {
@@ -82,12 +94,20 @@ func (s *matchState) isMatchReady() bool {
 	return s.result == MatchReady
 }
 
+func (s *matchState) isMatchWaiting() bool {
+	return s.result == MatchWaiting
+}
+
 func (s *matchState) isMatchRunning() bool {
 	return s.result == MatchOngoing
 }
 
 func (s *matchState) setMatchOngoing() {
 	s.result = MatchOngoing
+}
+
+func (s *matchState) setMatchReady() {
+	s.result = MatchReady
 }
 
 func (s *matchState) setMatchStopped() {

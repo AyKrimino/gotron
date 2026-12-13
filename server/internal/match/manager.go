@@ -19,6 +19,7 @@ type matchSession struct {
 type Manager interface {
 	Run(ctx context.Context)
 	CreateMatch(playersCount int) (int, error)
+	JoinMatch(matchID int) error
 	SubmitCommand(matchID int, playerID int8, dir direction) error
 	GetMatch(matchID int) (*matchSession, error)
 	GetMatches() map[int]*matchSession
@@ -118,8 +119,47 @@ func (m *manager) SubmitCommand(matchID int, playerID int8, dir direction) error
 		return err
 	}
 
-	// no need to lock the match session here, as it is already locked in the startMatchLoop
+	// no need to lock the match session here, as it is already locked in startMatchLoop
 	match.input.submitCommand(command{playerID: playerID, direction: dir})
+
+	return nil
+}
+
+func (m *manager) JoinMatch(matchID int) error {
+	m.mu.Lock()
+	if m.shuttingDown {
+		m.mu.Unlock()
+		return ErrCannotCreateMatchWhileShuttingDown
+	}
+	m.mu.Unlock()
+
+	match, err := m.GetMatch(matchID)
+	if err != nil {
+		return err
+	}
+
+	match.mu.Lock()
+	defer match.mu.Unlock()
+	if !match.state.isMatchWaiting() {
+		return ErrMatchIsNotJoinable
+	}
+	if match.state.allPlayersJoined() {
+		return ErrMatchAlreadyFull
+	}
+
+	for _, p := range match.state.players {
+		if !p.joined { // assign new player to the first player slot (not joined yet)
+			p.setPlayerJoined()
+			slog.Info(fmt.Sprintf("Player %d joined Match %d", p.trailID, matchID))
+			break
+		}
+	}
+
+	if match.state.allPlayersJoined() {
+		match.state.setMatchReady()
+
+		m.matchCh <- matchID
+	}
 
 	return nil
 }
@@ -136,10 +176,11 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 	slog.Info(fmt.Sprintf("Match %d created", matchID))
 
 	players := make([]*player, playersCount)
-	spawnPositions := m.GameConfig.GetSpawnConfig(playersCount).Positions
-	if spawnPositions == nil {
+	spawnCfg := m.GetSpawnConfig(playersCount)
+	if spawnCfg == nil {
 		return matchID, ErrUnsupportedPlayersCount
 	}
+	spawnPositions := spawnCfg.Positions
 
 	for i := range playersCount {
 		players[i] = newPlayer(
@@ -158,6 +199,7 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 			players[i].currDirection,
 		))
 	}
+	players[0].setPlayerJoined() // First player is the player who created the match
 
 	gameArena := newArena(m.Game.Arena.Rows, m.Game.Arena.Cols, players...)
 
@@ -167,8 +209,6 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 	}
 
 	m.matches[matchID] = session
-
-	m.matchCh <- matchID
 
 	return matchID, nil
 }
