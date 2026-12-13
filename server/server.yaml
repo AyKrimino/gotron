@@ -1,2 +1,4 @@
 server:
   tick_rate: 10 # Hz
+  host: "localhost"
+  port: 6969

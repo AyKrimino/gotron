@@ -28,6 +28,8 @@ func DefaultServerConfig() ServerConfig {
 	return ServerConfig{
 		Server: ServerSettings{
 			TickRate: 10,
+			Host:     "127.0.0.1",
+			Port:     8080,
 		},
 	}
 }

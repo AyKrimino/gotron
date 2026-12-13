@@ -36,7 +36,9 @@ type ServerConfig struct {
 }
 
 type ServerSettings struct {
-	TickRate int `yaml:"tick_rate"`
+	TickRate int    `yaml:"tick_rate"`
+	Host     string `yaml:"host"`
+	Port     int    `yaml:"port"`
 }
 
 func (g GameConfig) GetSpawnConfig(playersCount int) *SpawnConfig {

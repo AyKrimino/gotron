@@ -8,6 +8,7 @@ import (
 	"syscall"
 
 	"github.com/AyKrimino/gotron/cmd/client"
+	api "github.com/AyKrimino/gotron/internal"
 	"github.com/AyKrimino/gotron/internal/config"
 	"github.com/AyKrimino/gotron/internal/logger"
 	"github.com/AyKrimino/gotron/internal/match"
@@ -37,6 +38,14 @@ func main() {
 	defer cancel()
 
 	done := make(chan struct{})
+
+	httpServer := api.NewServer(serverCfg, m)
+
+	go func() {
+		if err := httpServer.Start(ctx); err != nil {
+			slog.Error("Server failed", "error", err)
+		}
+	}()
 
 	go func() {
 		defer close(done)
