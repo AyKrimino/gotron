@@ -70,6 +70,7 @@ func (s *server) newRouter() http.Handler {
 	mux.HandleFunc("POST /api/v1/players/guest", s.createGuestHandler)
 	mux.HandleFunc("POST /api/v1/matches", s.createMatchHandler)
 	mux.HandleFunc("POST /api/v1/matches/{id}/join", s.joinMatchHandler)
+	mux.HandleFunc("GET	/api/v1/matches/{id}", s.getMatchHandler)
 
 	return loggingMiddleware(mux)
 }
@@ -189,9 +190,32 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]int{"match_id": matchID})
 }
 
-func (s *server) healthHandler(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
+func (s *server) getMatchHandler(w http.ResponseWriter, r *http.Request) {
+	matchIDStr := r.PathValue("id")
+	if matchIDStr == "" {
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+	matchID, err := strconv.Atoi(matchIDStr)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 
+	m, err := s.manager.GetMatch(matchID)
+	if err != nil {
+		if errors.Is(err, match.ErrMatchNotFound) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, m.Details())
+}
+
+func (s *server) healthHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 

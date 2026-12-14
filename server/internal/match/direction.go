@@ -9,6 +9,21 @@ const (
 	Left                   // 3
 )
 
+func (d direction) String() string {
+	switch d {
+	case Up:
+		return "up"
+	case Right:
+		return "right"
+	case Down:
+		return "down"
+	case Left:
+		return "left"
+	default:
+		return "unknown"
+	}
+}
+
 func (d direction) isOppositeTo(d2 direction) bool {
 	switch d2 {
 	case Up:
@@ -30,19 +45,4 @@ func (d direction) isValid() bool {
 		return true
 	}
 	return false
-}
-
-func (d direction) String() string {
-	switch d {
-	case Up:
-		return "up"
-	case Right:
-		return "right"
-	case Down:
-		return "down"
-	case Left:
-		return "left"
-	default:
-		return "unknown"
-	}
 }

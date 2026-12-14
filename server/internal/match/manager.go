@@ -16,6 +16,13 @@ type matchSession struct {
 	input *inputHandler
 }
 
+func (m *matchSession) Details() matchDetails {
+    m.mu.Lock()
+    defer m.mu.Unlock()
+
+    return m.state.details()
+}
+
 type Manager interface {
 	Run(ctx context.Context)
 	CreateMatch(playersCount int) (int, error)

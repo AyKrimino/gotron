@@ -51,6 +51,69 @@ func newMatchState(arena *arena, players ...*player) *matchState {
 	}
 }
 
+type matchDetails struct {
+	Result   string          `json:"result"`
+	WinnerID *int8           `json:"winner_id,omitempty"`
+	Arena    arenaDetails    `json:"arena"`
+	Players  []playerDetails `json:"players"`
+}
+
+type arenaDetails struct {
+	Width  int      `json:"width"`
+	Height int      `json:"height"`
+	Grid   [][]int8 `json:"grid"`
+}
+
+type playerDetails struct {
+	ID        int8   `json:"id"`
+	X         int    `json:"x"`
+	Y         int    `json:"y"`
+	Direction string `json:"direction"`
+	Alive     bool   `json:"alive"`
+	Joined    bool   `json:"joined"`
+}
+
+func copyGrid(grid [][]int8) [][]int8 {
+	result := make([][]int8, len(grid))
+
+	for i := range grid {
+		result[i] = make([]int8, len(grid[i]))
+		copy(result[i], grid[i])
+	}
+
+	return result
+}
+
+func (s *matchState) details() matchDetails {
+	details := matchDetails{
+		Result: s.result.String(),
+		Arena: arenaDetails{
+			Width:  s.arena.width,
+			Height: s.arena.height,
+			Grid:   copyGrid(s.arena.grid),
+		},
+		Players: make([]playerDetails, 0, len(s.players)),
+	}
+
+	if s.result == MatchWon {
+		winnerID := s.winnerID
+		details.WinnerID = &winnerID
+	}
+
+	for _, p := range s.players {
+		details.Players = append(details.Players, playerDetails{
+			ID:        p.trailID,
+			X:         p.currX,
+			Y:         p.currY,
+			Direction: p.currDirection.String(),
+			Alive:     p.alive,
+			Joined:    p.joined,
+		})
+	}
+
+	return details
+}
+
 func (s *matchState) getPlayerByID(playerID int8) *player {
 	for _, p := range s.players {
 		if playerID == p.trailID {
