@@ -8,7 +8,9 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"sync"
 	"time"
+	"uuid"
 
 	"github.com/AyKrimino/gotron/internal/config"
 	"github.com/AyKrimino/gotron/internal/match"
@@ -23,12 +25,16 @@ type server struct {
 	*http.Server
 
 	manager match.Manager
+
+	mu     sync.RWMutex
+	guests []*guestSession
 }
 
 func NewServer(serverCfg config.ServerConfig, manager match.Manager) Server {
 	s := &server{
 		ServerConfig: serverCfg,
 		manager:      manager,
+		guests:       make([]*guestSession, 0),
 	}
 
 	s.Server = &http.Server{
@@ -43,11 +49,19 @@ func NewServer(serverCfg config.ServerConfig, manager match.Manager) Server {
 	return s
 }
 
-type guest struct {
+type guestSession struct {
+	UserID   string `json:"user_id,omitempty"`
 	Username string `json:"username"`
+
+	Token  string    `json:"-"`
+	Expiry time.Time `json:"-"`
 }
 
-func (g *guest) validate() error {
+func (g *guestSession) isExpired() bool {
+	return g.Expiry.Before(time.Now())
+}
+
+func (g *guestSession) validate() error {
 	if g.Username == "" {
 		return ErrUsernameIsRequired
 	}
@@ -55,12 +69,12 @@ func (g *guest) validate() error {
 }
 
 type createMatchReq struct {
-	Username     string `json:"username"`
+	UserID       string `json:"user_id"`
 	PlayersCount int    `json:"players_count"`
 }
 
 type joinMatchReq struct {
-	Username string `json:"username"`
+	UserID string `json:"user_id"`
 }
 
 func (s *server) newRouter() http.Handler {
@@ -100,36 +114,85 @@ func (s *server) Start(ctx context.Context) error {
 	return nil
 }
 
+func (s *server) removeExpiredGuests() {
+	filtered := s.guests[:0]
+	for _, g := range s.guests {
+		if g.Expiry.IsZero() || !g.isExpired() {
+			filtered = append(filtered, g)
+		}
+	}
+
+	s.guests = filtered
+}
+
 func (s *server) createGuestHandler(w http.ResponseWriter, r *http.Request) {
-	g := &guest{}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	g := &guestSession{}
 
 	if err := json.NewDecoder(r.Body).Decode(g); err != nil {
+		slog.Error("error parsing guest", "parsing_error", err.Error())
 		http.Error(w, "invalid JSON", http.StatusBadRequest)
 		return
 	}
 
 	if err := g.validate(); err != nil {
+		slog.Error("error validating guest", "validation_error", err.Error(), "username", g.Username)
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	// TODO: add creation logic
+	g.UserID = uuid.NewV4().String()
+	s.guests = append(s.guests, g)
+
+	slog.Debug(
+		"searching guest sessions",
+		"guests", s.guests,
+	)
+
+	slog.Info("created user", "user_id", g.UserID, "username", g.Username)
 
 	writeJSON(w, http.StatusCreated, g)
 }
 
 func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	c := &createMatchReq{}
 
 	if err := json.NewDecoder(r.Body).Decode(c); err != nil {
+		slog.Error("error parsing guest", "parsing_error", err.Error())
 		http.Error(w, "invalid JSON", http.StatusBadRequest)
 		return
 	}
 
-	// TODO: check user/guest existence before creating match
+	s.removeExpiredGuests()
+
+	var g *guestSession
+	for _, guest := range s.guests {
+		if guest.UserID == c.UserID {
+			g = guest
+			break
+		}
+	}
+
+	slog.Debug(
+		"searching guest sessions",
+		"guests", s.guests,
+		"user_id", c.UserID,
+	)
+
+	if g == nil {
+		slog.Error("error fetching user", "user_not_found", "user not found error", "user_id", c.UserID)
+		http.Error(w, "user not found", http.StatusNotFound)
+		return
+	}
 
 	matchID, err := s.manager.CreateMatch(c.PlayersCount)
 	if err != nil {
+		slog.Error("error creating match", "create_match_error", err.Error())
 		if errors.Is(err, match.ErrCannotCreateMatchWhileShuttingDown) {
 			http.Error(w, err.Error(), http.StatusServiceUnavailable)
 			return
@@ -142,6 +205,19 @@ func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	g.Token = uuid.NewV4().String()
+	g.Expiry = time.Now().Add(5 * time.Minute)
+
+	s.guests = append(s.guests, g)
+
+	http.SetCookie(w, &http.Cookie{
+		Name:    "session_token",
+		Value:   g.Token,
+		Expires: g.Expiry,
+	})
+
+	slog.Info("user created match", "user_id", g.UserID, "username", g.Username, "match_id", matchID)
+
 	writeJSON(w, http.StatusCreated, map[string]int{"match_id": matchID})
 }
 
@@ -150,23 +226,40 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 
 	matchIDStr := r.PathValue("id")
 	if matchIDStr == "" {
+		slog.Error("error joining match", "match_id_error", "match id is required")
 		http.Error(w, "invalid JSON", http.StatusBadRequest)
 		return
 	}
 	matchID, err := strconv.Atoi(matchIDStr)
 	if err != nil {
+		slog.Error("error joining match", "match_id_error", err.Error())
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(j); err != nil {
+		slog.Error("error parsing join match request", "parsing_error", err.Error())
 		http.Error(w, "invalid JSON", http.StatusBadRequest)
 		return
 	}
 
-	// TODO: check user/guest existence before creating match
+	var g *guestSession
+	for _, guest := range s.guests {
+		if guest.UserID == j.UserID {
+			g = guest
+			break
+		}
+	}
+
+	if g == nil {
+		slog.Error("error fetching user", "user_not_found", "user not found error", "user_id", j.UserID)
+		http.Error(w, "user not found", http.StatusNotFound)
+		return
+	}
+
 	err = s.manager.JoinMatch(matchID)
 	if err != nil {
+		slog.Error("error joining match", "join_match_error", err.Error())
 		if errors.Is(err, match.ErrCannotJoinMatchWhileShuttingDown) {
 			http.Error(w, err.Error(), http.StatusServiceUnavailable)
 			return
@@ -186,6 +279,8 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
+
+	slog.Info("user joined match", "user_id", g.UserID, "username", g.Username, "match_id", matchID)
 
 	writeJSON(w, http.StatusCreated, map[string]int{"match_id": matchID})
 }
