@@ -7,7 +7,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/AyKrimino/gotron/cmd/client"
 	"github.com/AyKrimino/gotron/internal/api"
 	"github.com/AyKrimino/gotron/internal/config"
 	"github.com/AyKrimino/gotron/internal/logger"
@@ -51,16 +50,6 @@ func main() {
 		defer close(done)
 		m.Run(ctx)
 	}()
-
-	for range 2 {
-		matchID, _ := m.CreateMatch(2)
-		_ = m.JoinMatch(matchID) // let player 2 join here
-
-		go func(id int) {
-			client.Run(id, m)
-		}(matchID)
-
-	}
 
 	<-stopCh
 
