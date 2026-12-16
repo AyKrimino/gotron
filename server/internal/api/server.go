@@ -100,16 +100,16 @@ func (s *server) newRouter() http.Handler {
 	)
 	mux.Handle(
 		"POST /api/v1/matches",
-		s.authMiddleware(
-			s.removeExpiredGuestsMiddleware(
+		s.removeExpiredGuestsMiddleware(
+			s.authMiddleware(
 				http.HandlerFunc(s.createMatchHandler),
 			),
 		),
 	)
 	mux.Handle(
 		"POST /api/v1/matches/{id}/join",
-		s.authMiddleware(
-			s.removeExpiredGuestsMiddleware(
+		s.removeExpiredGuestsMiddleware(
+			s.authMiddleware(
 				http.HandlerFunc(
 					s.joinMatchHandler,
 				),
@@ -118,8 +118,8 @@ func (s *server) newRouter() http.Handler {
 	)
 	mux.Handle(
 		"GET /api/v1/matches/{id}",
-		s.authMiddleware(
-			s.removeExpiredGuestsMiddleware(
+		s.removeExpiredGuestsMiddleware(
+			s.authMiddleware(
 				http.HandlerFunc(s.getMatchHandler),
 			),
 		),
