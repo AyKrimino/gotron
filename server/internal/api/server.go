@@ -293,12 +293,14 @@ func (s *server) getMatchHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	matchID, err := strconv.Atoi(matchIDStr)
 	if err != nil {
+		slog.Error("error fetching match", "match_id_error", err.Error())
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
 	m, err := s.manager.GetMatch(matchID)
 	if err != nil {
+		slog.Error("error fetching match", "fetch_match_error", err.Error())
 		if errors.Is(err, match.ErrMatchNotFound) {
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
@@ -306,6 +308,8 @@ func (s *server) getMatchHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
+
+	slog.Info("match fetched successfully", "match_id", matchID)
 
 	writeJSON(w, http.StatusOK, m.Details())
 }
