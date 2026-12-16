@@ -2,7 +2,7 @@ package match
 
 type command struct {
 	playerID  int8
-	direction direction
+	direction Direction
 }
 
 func (c command) isValid() bool {

@@ -2,14 +2,14 @@ package match
 
 type player struct {
 	trailID       int8
-	currDirection direction
+	currDirection Direction
 	currX         int
 	currY         int
 	alive         bool
 	joined        bool
 }
 
-func newPlayer(trailID int8, initialDirection direction, initialX, initialY int) *player {
+func newPlayer(trailID int8, initialDirection Direction, initialX, initialY int) *player {
 	return &player{
 		trailID:       trailID,
 		currDirection: initialDirection,
@@ -20,7 +20,7 @@ func newPlayer(trailID int8, initialDirection direction, initialX, initialY int)
 	}
 }
 
-func (p *player) getNextPosition(dir direction) (int, int) {
+func (p *player) getNextPosition(dir Direction) (int, int) {
 	x, y := p.currX, p.currY
 
 	if dir.isOppositeTo(p.currDirection) {
@@ -41,7 +41,7 @@ func (p *player) getNextPosition(dir direction) (int, int) {
 	return x, y
 }
 
-func (p *player) moveTo(newDir direction, newX, newY int) {
+func (p *player) moveTo(newDir Direction, newX, newY int) {
 	p.currDirection = newDir
 	p.currX, p.currY = newX, newY
 }

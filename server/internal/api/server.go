@@ -88,6 +88,10 @@ type createMatchReq struct {
 	PlayersCount int `json:"players_count"`
 }
 
+type commandReq struct {
+	Direction string `json:"direction"`
+}
+
 func (s *server) newRouter() http.Handler {
 	mux := http.NewServeMux()
 
@@ -121,6 +125,22 @@ func (s *server) newRouter() http.Handler {
 		s.removeExpiredGuestsMiddleware(
 			s.authMiddleware(
 				http.HandlerFunc(s.getMatchHandler),
+			),
+		),
+	)
+	mux.Handle(
+		"POST /api/v1/matches/{id}/commands",
+		s.removeExpiredGuestsMiddleware(
+			s.authMiddleware(
+				http.HandlerFunc(s.submitCmdHandler),
+			),
+		),
+	)
+	mux.Handle(
+		"GET /api/v1/matches/{id}/state",
+		s.removeExpiredGuestsMiddleware(
+			s.authMiddleware(
+				http.HandlerFunc(s.getGameState),
 			),
 		),
 	)
@@ -298,6 +318,8 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) getMatchHandler(w http.ResponseWriter, r *http.Request) {
+	user := r.Context().Value(userKey).(*guestSession)
+
 	matchIDStr := r.PathValue("id")
 	if matchIDStr == "" {
 		http.Error(w, "invalid JSON", http.StatusBadRequest)
@@ -307,6 +329,17 @@ func (s *server) getMatchHandler(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Error("error fetching match", "match_id_error", err.Error())
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if user.MatchID != matchID {
+		slog.Warn(
+			"unauthorized match access",
+			"user_id", user.UserID,
+			"requested_match_id", matchID,
+			"user_match_id", user.MatchID,
+		)
+		http.Error(w, "you are not part of this match", http.StatusForbidden)
 		return
 	}
 
@@ -322,6 +355,106 @@ func (s *server) getMatchHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	slog.Info("match fetched successfully", "match_id", matchID)
+
+	writeJSON(w, http.StatusOK, m.Details())
+}
+
+func (s *server) submitCmdHandler(w http.ResponseWriter, r *http.Request) {
+	user := r.Context().Value(userKey).(*guestSession)
+
+	matchIDStr := r.PathValue("id")
+	if matchIDStr == "" {
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+	matchID, err := strconv.Atoi(matchIDStr)
+	if err != nil {
+		slog.Error("error fetching match", "match_id_error", err.Error())
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if user.MatchID != matchID {
+		slog.Warn(
+			"unauthorized match access",
+			"user_id", user.UserID,
+			"requested_match_id", matchID,
+			"user_match_id", user.MatchID,
+		)
+		http.Error(w, "you are not part of this match", http.StatusForbidden)
+		return
+	}
+
+	cmdReq := &commandReq{}
+	if err := json.NewDecoder(r.Body).Decode(cmdReq); err != nil {
+		slog.Error("error parsing command request", "parsing_error", err.Error())
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+
+	dir, err := match.ParseDirection(cmdReq.Direction)
+	if err != nil {
+		slog.Warn(
+			"invalid command direction",
+			"direction", cmdReq.Direction,
+			"error", err.Error(),
+		)
+		http.Error(w, "invalid direction", http.StatusBadRequest)
+		return
+	}
+
+	slog.Info(
+		"command submitted successfully",
+		"direction", cmdReq.Direction,
+		"player_id", user.PlayerID,
+		"match_id", matchID,
+	)
+
+	s.manager.SubmitCommand(matchID, user.PlayerID, dir)
+}
+
+func (s *server) getGameState(w http.ResponseWriter, r *http.Request) {
+	user := r.Context().Value(userKey).(*guestSession)
+
+	matchIDStr := r.PathValue("id")
+	if matchIDStr == "" {
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+	matchID, err := strconv.Atoi(matchIDStr)
+	if err != nil {
+		slog.Error("error fetching match", "match_id_error", err.Error())
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if user.MatchID != matchID {
+		slog.Warn(
+			"unauthorized match access",
+			"user_id", user.UserID,
+			"requested_match_id", matchID,
+			"user_match_id", user.MatchID,
+		)
+		http.Error(w, "you are not part of this match", http.StatusForbidden)
+		return
+	}
+
+	m, err := s.manager.GetMatch(matchID)
+	if err != nil {
+		slog.Error("error fetching match", "fetch_match_error", err.Error())
+		if errors.Is(err, match.ErrMatchNotFound) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	slog.Info(
+		"match state fetched successfully",
+		"user_id", user.UserID,
+		"match_id", matchID,
+	)
 
 	writeJSON(w, http.StatusOK, m.Details())
 }

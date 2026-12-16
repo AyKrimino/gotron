@@ -37,10 +37,11 @@ func (m matchResult) String() string {
 }
 
 type matchState struct {
-	arena    *arena
-	players  []*player
-	result   matchResult
-	winnerID int8
+	arena     *arena
+	players   []*player
+	result    matchResult
+	winnerID  int8
+	tickCount int
 }
 
 func newMatchState(arena *arena, players ...*player) *matchState {
@@ -49,28 +50,6 @@ func newMatchState(arena *arena, players ...*player) *matchState {
 		players: players,
 		result:  MatchWaiting,
 	}
-}
-
-type matchDetails struct {
-	Result   string          `json:"result"`
-	WinnerID *int8           `json:"winner_id,omitempty"`
-	Arena    arenaDetails    `json:"arena"`
-	Players  []playerDetails `json:"players"`
-}
-
-type arenaDetails struct {
-	Width  int      `json:"width"`
-	Height int      `json:"height"`
-	Grid   [][]int8 `json:"grid"`
-}
-
-type playerDetails struct {
-	ID        int8   `json:"id"`
-	X         int    `json:"x"`
-	Y         int    `json:"y"`
-	Direction string `json:"direction"`
-	Alive     bool   `json:"alive"`
-	Joined    bool   `json:"joined"`
 }
 
 func copyGrid(grid [][]int8) [][]int8 {
@@ -84,15 +63,16 @@ func copyGrid(grid [][]int8) [][]int8 {
 	return result
 }
 
-func (s *matchState) details() matchDetails {
-	details := matchDetails{
-		Result: s.result.String(),
-		Arena: arenaDetails{
+func (s *matchState) details() MatchDetails {
+	details := MatchDetails{
+		Status: s.result.String(),
+		Tick:   s.tickCount,
+		Arena: ArenaDetails{
 			Width:  s.arena.width,
 			Height: s.arena.height,
 			Grid:   copyGrid(s.arena.grid),
 		},
-		Players: make([]playerDetails, 0, len(s.players)),
+		Players: make([]PlayerDetails, 0, len(s.players)),
 	}
 
 	if s.result == MatchWon {
@@ -101,11 +81,11 @@ func (s *matchState) details() matchDetails {
 	}
 
 	for _, p := range s.players {
-		details.Players = append(details.Players, playerDetails{
+		details.Players = append(details.Players, PlayerDetails{
 			ID:        p.trailID,
 			X:         p.currX,
 			Y:         p.currY,
-			Direction: p.currDirection.String(),
+			Direction: p.currDirection,
 			Alive:     p.alive,
 			Joined:    p.joined,
 		})

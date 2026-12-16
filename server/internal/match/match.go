@@ -14,8 +14,6 @@ func startMatchLoop(ctx context.Context, sess *matchSession, matchID, tickRate i
 	ticker := time.NewTicker(time.Second / time.Duration(tickRate))
 	defer ticker.Stop()
 
-	tickCount := 0
-
 	for {
 		if ctx.Err() != nil {
 			sess.state.setMatchStopped()
@@ -35,10 +33,10 @@ func startMatchLoop(ctx context.Context, sess *matchSession, matchID, tickRate i
 				return
 			}
 			simulateOneTick(sess.state, sess.input)
-			tickCount++
+			sess.state.tickCount++
 
 			for _, p := range sess.state.players {
-				slog.Info(fmt.Sprintf("Match %d/Tick %d: %s", matchID, tickCount, sess.state.getPlayerState(p.trailID)))
+				slog.Info(fmt.Sprintf("Match %d/Tick %d: %s", matchID, sess.state.tickCount, sess.state.getPlayerState(p.trailID)))
 			}
 		}
 	}

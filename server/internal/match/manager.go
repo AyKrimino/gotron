@@ -16,18 +16,18 @@ type matchSession struct {
 	input *inputHandler
 }
 
-func (m *matchSession) Details() matchDetails {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+func (m *matchSession) Details() MatchDetails {
+    m.mu.Lock()
+    defer m.mu.Unlock()
 
-	return m.state.details()
+    return m.state.details()
 }
 
 type Manager interface {
 	Run(ctx context.Context)
 	CreateMatch(playersCount int) (int, error)
 	JoinMatch(matchID int) (int8, error)
-	SubmitCommand(matchID int, playerID int8, dir direction) error
+	SubmitCommand(matchID int, playerID int8, dir Direction) error
 	GetMatch(matchID int) (*matchSession, error)
 	GetMatches() map[int]*matchSession
 	StopMatch(matchID int) (*matchSession, error)
@@ -120,7 +120,7 @@ func (m *manager) StopAllRunningMatches() error {
 	return nil
 }
 
-func (m *manager) SubmitCommand(matchID int, playerID int8, dir direction) error {
+func (m *manager) SubmitCommand(matchID int, playerID int8, dir Direction) error {
 	match, err := m.GetMatch(matchID)
 	if err != nil {
 		return err
@@ -195,7 +195,7 @@ func (m *manager) CreateMatch(playersCount int) (int, error) {
 	for i := range playersCount {
 		players[i] = newPlayer(
 			int8(i+1),
-			direction(spawnPositions[i].Direction),
+			Direction(spawnPositions[i].Direction),
 			spawnPositions[i].X,
 			spawnPositions[i].Y,
 		)

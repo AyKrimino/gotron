@@ -4,7 +4,7 @@ type playerMove struct {
 	player  *player
 	nextX   int
 	nextY   int
-	nextDir direction
+	nextDir Direction
 	failed  bool
 }
 

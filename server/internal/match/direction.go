@@ -1,15 +1,15 @@
 package match
 
-type direction uint8
+type Direction uint8
 
 const (
-	Up    direction = iota // 0
+	Up    Direction = iota // 0
 	Right                  // 1
 	Down                   // 2
 	Left                   // 3
 )
 
-func (d direction) String() string {
+func (d Direction) String() string {
 	switch d {
 	case Up:
 		return "up"
@@ -24,7 +24,7 @@ func (d direction) String() string {
 	}
 }
 
-func (d direction) isOppositeTo(d2 direction) bool {
+func (d Direction) isOppositeTo(d2 Direction) bool {
 	switch d2 {
 	case Up:
 		return d == Down
@@ -39,10 +39,25 @@ func (d direction) isOppositeTo(d2 direction) bool {
 	}
 }
 
-func (d direction) isValid() bool {
+func (d Direction) isValid() bool {
 	switch d {
 	case Up, Right, Down, Left:
 		return true
 	}
 	return false
+}
+
+func ParseDirection(d string) (Direction, error) {
+	switch d {
+	case "up":
+		return Up, nil
+	case "right":
+		return Right, nil
+	case "down":
+		return Down, nil
+	case "left":
+		return Left, nil
+	default:
+		return 1, ErrInvalidDirection
+	}
 }
