@@ -32,14 +32,14 @@ type server struct {
 	manager match.Manager
 
 	mu     sync.RWMutex
-	guests []*guestSession
+	guests map[string]*guestSession
 }
 
 func NewServer(serverCfg config.ServerConfig, manager match.Manager) Server {
 	s := &server{
 		ServerConfig: serverCfg,
 		manager:      manager,
-		guests:       make([]*guestSession, 0),
+		guests:       make(map[string]*guestSession, 0),
 	}
 
 	s.Server = &http.Server{
@@ -174,7 +174,7 @@ func (s *server) createGuestHandler(w http.ResponseWriter, r *http.Request) {
 	g.UserID = uuid.NewV4().String()
 	g.Token = uuid.NewV4().String()
 	g.Expiry = time.Now().Add(5 * time.Minute)
-	s.guests = append(s.guests, g)
+	s.guests[g.Token] = g
 
 	http.SetCookie(w, &http.Cookie{
 		Name:    "session_token",
@@ -349,16 +349,15 @@ func (s *server) authMiddleware(next http.Handler) http.Handler {
 		}
 
 		s.mu.RLock()
-		for _, g := range s.guests {
-			if g.Token == authToken {
-				s.mu.RUnlock()
-				ctx := context.WithValue(r.Context(), userKey, g)
-				next.ServeHTTP(w, r.WithContext(ctx))
-				return
-			}
+		g, ok := s.guests[authToken]
+		if ok {
+			s.mu.RUnlock()
+			ctx := context.WithValue(r.Context(), userKey, g)
+			next.ServeHTTP(w, r.WithContext(ctx))
+			return
 		}
-
 		s.mu.RUnlock()
+
 		slog.Warn(
 			"authentication failed",
 			"reason", "invalid or expired session token",
@@ -373,14 +372,11 @@ func (s *server) authMiddleware(next http.Handler) http.Handler {
 func (s *server) removeExpiredGuestsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
-		filtered := s.guests[:0]
-		for _, g := range s.guests {
-			if g.Expiry.IsZero() || !g.isExpired() {
-				filtered = append(filtered, g)
+		for t, g := range s.guests {
+			if g.isExpired() {
+				delete(s.guests, t)
 			}
 		}
-
-		s.guests = filtered
 		s.mu.Unlock()
 
 		next.ServeHTTP(w, r)
