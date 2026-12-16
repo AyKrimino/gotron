@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 	"uuid"
@@ -15,6 +16,10 @@ import (
 	"github.com/AyKrimino/gotron/internal/config"
 	"github.com/AyKrimino/gotron/internal/match"
 )
+
+type contextKey string
+
+const userKey contextKey = "user"
 
 type Server interface {
 	Start(ctx context.Context) error
@@ -52,6 +57,7 @@ func NewServer(serverCfg config.ServerConfig, manager match.Manager) Server {
 type guestSession struct {
 	UserID   string `json:"user_id,omitempty"`
 	Username string `json:"username"`
+	InGame   bool   `json:"in_game,omitempty"`
 
 	Token  string    `json:"-"`
 	Expiry time.Time `json:"-"`
@@ -59,6 +65,14 @@ type guestSession struct {
 
 func (g *guestSession) isExpired() bool {
 	return g.Expiry.Before(time.Now())
+}
+
+func (g *guestSession) isInGame() bool {
+	return g.InGame
+}
+
+func (g *guestSession) setUserInGame() {
+	g.InGame = true
 }
 
 func (g *guestSession) validate() error {
@@ -69,24 +83,47 @@ func (g *guestSession) validate() error {
 }
 
 type createMatchReq struct {
-	UserID       string `json:"user_id"`
-	PlayersCount int    `json:"players_count"`
-}
-
-type joinMatchReq struct {
-	UserID string `json:"user_id"`
+	PlayersCount int `json:"players_count"`
 }
 
 func (s *server) newRouter() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/v1/health", s.healthHandler)
-	mux.HandleFunc("POST /api/v1/players/guest", s.createGuestHandler)
-	mux.HandleFunc("POST /api/v1/matches", s.createMatchHandler)
-	mux.HandleFunc("POST /api/v1/matches/{id}/join", s.joinMatchHandler)
-	mux.HandleFunc("GET /api/v1/matches/{id}", s.getMatchHandler)
+	mux.Handle(
+		"POST /api/v1/players/guest",
+		s.removeExpiredGuestsMiddleware(
+			http.HandlerFunc(s.createGuestHandler),
+		),
+	)
+	mux.Handle(
+		"POST /api/v1/matches",
+		s.authMiddleware(
+			s.removeExpiredGuestsMiddleware(
+				http.HandlerFunc(s.createMatchHandler),
+			),
+		),
+	)
+	mux.Handle(
+		"POST /api/v1/matches/{id}/join",
+		s.authMiddleware(
+			s.removeExpiredGuestsMiddleware(
+				http.HandlerFunc(
+					s.joinMatchHandler,
+				),
+			),
+		),
+	)
+	mux.Handle(
+		"GET /api/v1/matches/{id}",
+		s.authMiddleware(
+			s.removeExpiredGuestsMiddleware(
+				http.HandlerFunc(s.getMatchHandler),
+			),
+		),
+	)
 
-	return loggingMiddleware(mux)
+	return s.loggingMiddleware(mux)
 }
 
 func (s *server) Start(ctx context.Context) error {
@@ -114,17 +151,6 @@ func (s *server) Start(ctx context.Context) error {
 	return nil
 }
 
-func (s *server) removeExpiredGuests() {
-	filtered := s.guests[:0]
-	for _, g := range s.guests {
-		if g.Expiry.IsZero() || !g.isExpired() {
-			filtered = append(filtered, g)
-		}
-	}
-
-	s.guests = filtered
-}
-
 func (s *server) createGuestHandler(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -144,12 +170,15 @@ func (s *server) createGuestHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	g.UserID = uuid.NewV4().String()
+	g.Token = uuid.NewV4().String()
+	g.Expiry = time.Now().Add(5 * time.Minute)
 	s.guests = append(s.guests, g)
 
-	slog.Debug(
-		"searching guest sessions",
-		"guests", s.guests,
-	)
+	http.SetCookie(w, &http.Cookie{
+		Name:    "session_token",
+		Value:   g.Token,
+		Expires: g.Expiry,
+	})
 
 	slog.Info("created user", "user_id", g.UserID, "username", g.Username)
 
@@ -160,6 +189,8 @@ func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	user := r.Context().Value(userKey).(*guestSession)
+
 	c := &createMatchReq{}
 
 	if err := json.NewDecoder(r.Body).Decode(c); err != nil {
@@ -168,27 +199,14 @@ func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.removeExpiredGuests()
-
-	var g *guestSession
-	for _, guest := range s.guests {
-		if guest.UserID == c.UserID {
-			g = guest
-			break
-		}
-	}
-
-	slog.Debug(
-		"searching guest sessions",
-		"guests", s.guests,
-		"user_id", c.UserID,
-	)
-
-	if g == nil {
-		slog.Error("error fetching user", "user_not_found", "user not found error", "user_id", c.UserID)
-		http.Error(w, "user not found", http.StatusNotFound)
+	if user.isInGame() {
+		slog.Warn("user is already in a game", "user_id", user.UserID)
+		http.Error(w, "user is already in a game", http.StatusConflict)
 		return
 	}
+
+	// TODO: we need a way to mark user ended game when game has been finished
+	user.setUserInGame()
 
 	matchID, err := s.manager.CreateMatch(c.PlayersCount)
 	if err != nil {
@@ -205,24 +223,17 @@ func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	g.Token = uuid.NewV4().String()
-	g.Expiry = time.Now().Add(5 * time.Minute)
-
-	s.guests = append(s.guests, g)
-
-	http.SetCookie(w, &http.Cookie{
-		Name:    "session_token",
-		Value:   g.Token,
-		Expires: g.Expiry,
-	})
-
-	slog.Info("user created match", "user_id", g.UserID, "username", g.Username, "match_id", matchID)
+	slog.Info(
+		"user created match", "user_id", user.UserID,
+		"username", user.Username,
+		"match_id", matchID,
+	)
 
 	writeJSON(w, http.StatusCreated, map[string]int{"match_id": matchID})
 }
 
 func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
-	j := &joinMatchReq{}
+	user := r.Context().Value(userKey).(*guestSession)
 
 	matchIDStr := r.PathValue("id")
 	if matchIDStr == "" {
@@ -237,23 +248,9 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := json.NewDecoder(r.Body).Decode(j); err != nil {
-		slog.Error("error parsing join match request", "parsing_error", err.Error())
-		http.Error(w, "invalid JSON", http.StatusBadRequest)
-		return
-	}
-
-	var g *guestSession
-	for _, guest := range s.guests {
-		if guest.UserID == j.UserID {
-			g = guest
-			break
-		}
-	}
-
-	if g == nil {
-		slog.Error("error fetching user", "user_not_found", "user not found error", "user_id", j.UserID)
-		http.Error(w, "user not found", http.StatusNotFound)
+	if user.isInGame() {
+		slog.Warn("user is already in a game", "user_id", user.UserID)
+		http.Error(w, "user is already in a game", http.StatusConflict)
 		return
 	}
 
@@ -280,7 +277,14 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slog.Info("user joined match", "user_id", g.UserID, "username", g.Username, "match_id", matchID)
+	// TODO: we need a way to mark user ended game when game has been finished
+	user.setUserInGame()
+
+	slog.Info(
+		"user joined match", "user_id", user.UserID,
+		"username", user.Username,
+		"match_id", matchID,
+	)
 
 	writeJSON(w, http.StatusCreated, map[string]int{"match_id": matchID})
 }
@@ -327,7 +331,55 @@ func writeJSON(w http.ResponseWriter, status int, data any) {
 	}
 }
 
-func loggingMiddleware(next http.Handler) http.Handler {
+func (s *server) authMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authToken, found := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if !found || authToken == "" {
+			slog.Warn("authentication failed", "reason", "missing or invalid bearer token")
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+
+		s.mu.RLock()
+		for _, g := range s.guests {
+			if g.Token == authToken {
+				s.mu.RUnlock()
+				ctx := context.WithValue(r.Context(), userKey, g)
+				next.ServeHTTP(w, r.WithContext(ctx))
+				return
+			}
+		}
+
+		s.mu.RUnlock()
+		slog.Warn(
+			"authentication failed",
+			"reason", "invalid or expired session token",
+			"method", r.Method,
+			"path", r.URL.Path,
+		)
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+	})
+}
+
+// TODO: handle this in other way
+func (s *server) removeExpiredGuestsMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		filtered := s.guests[:0]
+		for _, g := range s.guests {
+			if g.Expiry.IsZero() || !g.isExpired() {
+				filtered = append(filtered, g)
+			}
+		}
+
+		s.guests = filtered
+		s.mu.Unlock()
+
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *server) loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 
