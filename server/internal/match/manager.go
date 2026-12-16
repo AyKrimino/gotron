@@ -17,16 +17,16 @@ type matchSession struct {
 }
 
 func (m *matchSession) Details() matchDetails {
-    m.mu.Lock()
-    defer m.mu.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
 
-    return m.state.details()
+	return m.state.details()
 }
 
 type Manager interface {
 	Run(ctx context.Context)
 	CreateMatch(playersCount int) (int, error)
-	JoinMatch(matchID int) error
+	JoinMatch(matchID int) (int8, error)
 	SubmitCommand(matchID int, playerID int8, dir direction) error
 	GetMatch(matchID int) (*matchSession, error)
 	GetMatches() map[int]*matchSession
@@ -132,31 +132,34 @@ func (m *manager) SubmitCommand(matchID int, playerID int8, dir direction) error
 	return nil
 }
 
-func (m *manager) JoinMatch(matchID int) error {
+func (m *manager) JoinMatch(matchID int) (int8, error) {
 	m.mu.Lock()
 	if m.shuttingDown {
 		m.mu.Unlock()
-		return ErrCannotJoinMatchWhileShuttingDown
+		return -1, ErrCannotJoinMatchWhileShuttingDown
 	}
 	m.mu.Unlock()
 
+	var playerID int8 = -1
+
 	match, err := m.GetMatch(matchID)
 	if err != nil {
-		return err
+		return playerID, err
 	}
 
 	match.mu.Lock()
 	defer match.mu.Unlock()
 	if !match.state.isMatchWaiting() {
-		return ErrMatchIsNotJoinable
+		return playerID, ErrMatchIsNotJoinable
 	}
 	if match.state.allPlayersJoined() {
-		return ErrMatchAlreadyFull
+		return playerID, ErrMatchAlreadyFull
 	}
 
 	for _, p := range match.state.players {
 		if !p.joined { // assign new player to the first player slot (not joined yet)
 			p.setPlayerJoined()
+			playerID = p.trailID
 			slog.Info(fmt.Sprintf("Player %d joined Match %d", p.trailID, matchID))
 			break
 		}
@@ -168,7 +171,7 @@ func (m *manager) JoinMatch(matchID int) error {
 		m.matchCh <- matchID
 	}
 
-	return nil
+	return playerID, nil
 }
 
 func (m *manager) CreateMatch(playersCount int) (int, error) {

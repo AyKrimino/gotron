@@ -58,6 +58,8 @@ type guestSession struct {
 	UserID   string `json:"user_id,omitempty"`
 	Username string `json:"username"`
 	InGame   bool   `json:"in_game,omitempty"`
+	MatchID  int    `json:"match_id,omitempty"`
+	PlayerID int8   `json:"player_id,omitempty"`
 
 	Token  string    `json:"-"`
 	Expiry time.Time `json:"-"`
@@ -223,6 +225,9 @@ func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	user.MatchID = matchID
+	user.PlayerID = 1 // the player who create the match is the first player
+
 	slog.Info(
 		"user created match", "user_id", user.UserID,
 		"username", user.Username,
@@ -254,7 +259,7 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = s.manager.JoinMatch(matchID)
+	playerID, err := s.manager.JoinMatch(matchID)
 	if err != nil {
 		slog.Error("error joining match", "join_match_error", err.Error())
 		if errors.Is(err, match.ErrCannotJoinMatchWhileShuttingDown) {
@@ -279,6 +284,9 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 
 	// TODO: we need a way to mark user ended game when game has been finished
 	user.setUserInGame()
+
+	user.MatchID = matchID
+	user.PlayerID = playerID
 
 	slog.Info(
 		"user joined match", "user_id", user.UserID,
