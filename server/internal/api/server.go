@@ -84,7 +84,7 @@ func (s *server) newRouter() http.Handler {
 	mux.HandleFunc("POST /api/v1/players/guest", s.createGuestHandler)
 	mux.HandleFunc("POST /api/v1/matches", s.createMatchHandler)
 	mux.HandleFunc("POST /api/v1/matches/{id}/join", s.joinMatchHandler)
-	mux.HandleFunc("GET	/api/v1/matches/{id}", s.getMatchHandler)
+	mux.HandleFunc("GET /api/v1/matches/{id}", s.getMatchHandler)
 
 	return loggingMiddleware(mux)
 }
