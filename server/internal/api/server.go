@@ -61,7 +61,7 @@ type guestSession struct {
 	MatchID  int    `json:"match_id,omitempty"`
 	PlayerID int8   `json:"player_id,omitempty"`
 
-	Token  string    `json:"-"`
+	Token  string    `json:"token,omitempty"`
 	Expiry time.Time `json:"-"`
 }
 
@@ -195,12 +195,6 @@ func (s *server) createGuestHandler(w http.ResponseWriter, r *http.Request) {
 	g.Token = uuid.NewV4().String()
 	g.Expiry = time.Now().Add(5 * time.Minute)
 	s.guests[g.Token] = g
-
-	http.SetCookie(w, &http.Cookie{
-		Name:    "session_token",
-		Value:   g.Token,
-		Expires: g.Expiry,
-	})
 
 	slog.Info("created user", "user_id", g.UserID, "username", g.Username)
 
