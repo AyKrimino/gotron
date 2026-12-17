@@ -16,7 +16,7 @@ renderer.initArena = function(rows, cols)
     return arena
 end
 
-renderer.draw = function(conf, arena)
+renderer.draw = function(conf, arena, players)
     local rows, cols = #arena, #arena[1]
 
     -- local windowWidth, windowHeight = love.graphics.getDimensions()
@@ -33,7 +33,16 @@ renderer.draw = function(conf, arena)
     love.graphics.setColor(1, 1, 1)
     for i = 1, rows do
         for j = 1, cols do
-            love.graphics.print(arena[i][j], (j - 1) * gap + math.floor(gap / 3), (i - 1) * gap + math.floor(gap / 5))
+            local currCell = arena[i][j]
+
+            love.graphics.setColor(unpack(players[currCell].color))
+            love.graphics.rectangle(
+                "fill",
+                (j - 1) * gap + 4,
+                (i - 1) * gap + 4,
+                gap - 8,
+                gap - 8
+            )
         end
     end
 end
