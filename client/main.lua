@@ -16,8 +16,22 @@ local players = {
     }
 }
 
+
+local function initArena()
+    for i = 1, rows do
+        arena[i] = {}
+        for j = 1, cols do
+            arena[i][j] = 0
+        end
+    end
+
+    arena[16][6] = 1  -- player 1 spawn position
+    arena[16][35] = 2 -- player 2 spawn position
+end
+
 function love.load()
-    arena = renderer.initArena(rows, cols)
+    initArena(rows, cols)
+
     api.init(conf.serverBaseURL)
     api.checkHealth()
 end
