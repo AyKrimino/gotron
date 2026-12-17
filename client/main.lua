@@ -1,5 +1,6 @@
 local conf = require("conf")
 local renderer = require("src/renderer")
+local api = require("src/api")
 
 local rows, cols = 30, 40
 local arena = {}
@@ -17,6 +18,8 @@ local players = {
 
 function love.load()
     arena = renderer.initArena(rows, cols)
+    api.init(conf.serverBaseURL)
+    api.checkHealth()
 end
 
 function love.update(dt)
