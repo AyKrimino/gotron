@@ -33,7 +33,13 @@ function love.load()
     initArena(rows, cols)
 
     api.init(conf.serverBaseURL)
-    api.checkHealth()
+    local success, err = api.checkHealth()
+
+    if not success then
+        print("[GoTron] " .. err.code .. ": " .. err.message)
+        love.event.quit()
+        return
+    end
 end
 
 function love.update(dt)
