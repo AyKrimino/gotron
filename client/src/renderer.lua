@@ -10,8 +10,8 @@ renderer.initArena = function(rows, cols)
         end
     end
 
-    arena[15][5] = 1  -- player 1 spawn position
-    arena[15][34] = 2 -- player 2 spawn position
+    arena[16][6] = 1  -- player 1 spawn position
+    arena[16][35] = 2 -- player 2 spawn position
 
     return arena
 end
