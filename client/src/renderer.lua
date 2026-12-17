@@ -1,19 +1,7 @@
 local renderer = {}
 
-renderer.draw = function(conf)
-    local rows, cols = 30, 40
+renderer.initArena = function(rows, cols)
     local arena = {}
-
-    -- local windowWidth, windowHeight = love.graphics.getDimensions()
-
-    local gap = math.floor(conf.window_width / cols)
-    love.graphics.setColor(0.004, 0.376, 0.533)
-    for i = 1, cols - 1 do
-        love.graphics.line(i * gap, 0, i * gap, conf.window_height)
-    end
-    for i = 1, rows - 1 do
-        love.graphics.line(0, i * gap, conf.window_width, i * gap)
-    end
 
     for i = 1, rows do
         arena[i] = {}
@@ -24,6 +12,23 @@ renderer.draw = function(conf)
 
     arena[15][5] = 1  -- player 1 spawn position
     arena[15][34] = 2 -- player 2 spawn position
+
+    return arena
+end
+
+renderer.draw = function(conf, arena)
+    local rows, cols = #arena, #arena[1]
+
+    -- local windowWidth, windowHeight = love.graphics.getDimensions()
+
+    local gap = math.floor(conf.windowWidth / cols)
+    love.graphics.setColor(0.004, 0.376, 0.533)
+    for i = 1, cols - 1 do
+        love.graphics.line(i * gap, 0, i * gap, conf.windowHeight)
+    end
+    for i = 1, rows - 1 do
+        love.graphics.line(0, i * gap, conf.windowWidth, i * gap)
+    end
 
     love.graphics.setColor(1, 1, 1)
     for i = 1, rows do
