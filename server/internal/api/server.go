@@ -403,6 +403,21 @@ func (s *server) submitCmdHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := s.manager.SubmitCommand(matchID, user.PlayerID, dir); err != nil {
+		slog.Error(
+			"failed to submit command",
+			"match_id", matchID,
+			"player_id", user.PlayerID,
+			"error", err.Error(),
+		)
+		if errors.Is(err, match.ErrMatchNotFound) {
+			http.Error(w, "match not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "failed to submit command", http.StatusInternalServerError)
+		return
+	}
+
 	slog.Info(
 		"command submitted successfully",
 		"direction", cmdReq.Direction,
@@ -410,7 +425,7 @@ func (s *server) submitCmdHandler(w http.ResponseWriter, r *http.Request) {
 		"match_id", matchID,
 	)
 
-	s.manager.SubmitCommand(matchID, user.PlayerID, dir)
+	writeJSON(w, http.StatusOK, map[string]string{"message": "command submitted successfully"})
 }
 
 func (s *server) getGameState(w http.ResponseWriter, r *http.Request) {
