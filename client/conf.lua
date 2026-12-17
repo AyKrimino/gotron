@@ -3,7 +3,7 @@ local config = {}
 config.window_title = "GoTron"
 config.window_width = 1000
 config.window_height = 750
-config.is_window_resizable = true
+config.is_window_resizable = false
 
 function love.conf(t)
     t.window.title = config.window_title
