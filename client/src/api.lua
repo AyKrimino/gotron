@@ -1,13 +1,11 @@
 local http = require("socket.http")
+local cjson = require("cjson")
+local ltn12 = require("ltn12")
 
 local api = {}
 
 api.serverBaseURL = ""
-
-api.init = function(baseURL)
-    print("[GoTron] Client initialized")
-    api.serverBaseURL = baseURL
-end
+api.authToken = ""
 
 local function newError(code, message)
     return {
@@ -16,11 +14,32 @@ local function newError(code, message)
     }
 end
 
-api.checkHealth = function()
-    print("[GoTron] Connecting to server...")
+api.init = function(baseURL)
+    print("[GoTron] Client initialized")
+    api.serverBaseURL = baseURL
+end
 
-    local body, statusCode, headers, statusLine = http.request({
-        url = api.serverBaseURL .. "/health"
+api.request = function(method, path, data, authenticated)
+    local fullURL = api.serverBaseURL .. path
+
+    local encodedData = cjson.encode(data)
+
+    local reqHeaders = {
+        ["content-type"] = "application/json",
+        ["content-length"] = #encodedData,
+        ["connection"] = "keep-alive",
+        ["keep-alive"] = "timeout=5, max=200"
+    }
+
+    if authenticated then
+        reqHeaders["Authorization"] = "Bearer " .. api.authToken
+    end
+
+    local body, statusCode, resHeaders, statusLine = http.request({
+        url = fullURL,
+        headers = reqHeaders,
+        method = method,
+        source = ltn12.source.string(encodedData)
     })
 
     if not body then
@@ -30,10 +49,23 @@ api.checkHealth = function()
         )
     end
 
-    if statusCode ~= 200 then
+    for key, value in pairs(resHeaders) do
+        print(key, value)
+    end
+
+    print(body, statusCode, resHeaders, statusLine)
+
+    return body, nil
+end
+
+api.checkHealth = function()
+    print("[GoTron] Connecting to server...")
+
+    local b, err = api.request("GET", "/health", nil, false)
+    if not b or err ~= nil then
         return nil, newError(
-            "HTTP_ERROR",
-            "Server returned HTTP status " .. tostring(statusCode)
+            "CONNECTION_FAILED",
+            "Could not connect to server"
         )
     end
 
