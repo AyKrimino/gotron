@@ -9,10 +9,12 @@ local REQUEST_TIMEOUT = 5
 api.serverBaseURL = ""
 api.authToken = ""
 
-local function newError(code, message)
+local function newError(code, message, statusCode, body)
     return {
         code = code,
-        message = message
+        message = message,
+        statusCode = statusCode,
+        body = body
     }
 end
 
@@ -43,6 +45,7 @@ api.request = function(method, path, data, authenticated)
 
     local responseChunks = {}
 
+
     local result, statusCode, resHeaders, statusLine = http.request({
         url = fullURL,
         headers = reqHeaders,
@@ -51,20 +54,28 @@ api.request = function(method, path, data, authenticated)
         sink = ltn12.sink.table(responseChunks)
     })
 
+    local body = table.concat(responseChunks)
+
     if not result then
         return nil, newError(
             "CONNECTION_FAILED",
-            statusLine or "Could not connect to server"
+            tostring(statusCode or statusLine or "Could not connect to server"),
+            nil,
+            body ~= "" and body or nil
         )
     end
-
-    local body = table.concat(responseChunks)
 
     if statusCode < 200 or statusCode >= 300 then
         return nil, newError(
             "HTTP_ERROR",
-            "Server returned HTTP status " .. tostring(statusCode) .. ": " .. body
+            "Server returned HTTP status " .. tostring(statusCode),
+            statusCode,
+            body
         )
+    end
+
+    if body == "" then
+        return true, nil
     end
 
     local decodedData, decodeErr = cjson.decode(body)
@@ -72,7 +83,9 @@ api.request = function(method, path, data, authenticated)
     if not decodedData or decodeErr then
         return nil, newError(
             "INVALID_JSON",
-            decodeErr
+            decodeErr,
+            statusCode,
+            body
         )
     end
 
@@ -82,16 +95,16 @@ end
 api.submitCommand = function(matchID, direction)
     print("[GoTron] submitting command...")
 
-    local directionReq = {direction = direction}
+    local directionReq = { direction = direction }
 
-    local _, err = api.request("POST", "/matches/"..matchID.."/commands", directionReq, true)
+    local response, err = api.request("POST", "/matches/" .. matchID .. "/commands", directionReq, true)
     if err then
-        return false, err
+        return nil, err
     end
 
     print("[GoTron] command: " .. direction .. " submitted successfully")
 
-    return true, nil
+    return response, nil
 end
 
 api.getMatchState = function(matchID)
@@ -99,7 +112,7 @@ api.getMatchState = function(matchID)
 
     local state, err = api.request("GET", "/matches/" .. matchID .. "/state", nil, true)
     if err then
-        return false, err
+        return nil, err
     end
 
     print("[GoTron] match " .. matchID .. " state fetched successfully")
@@ -110,14 +123,14 @@ end
 api.joinMatch = function(matchID)
     print("[GoTron] joining match...")
 
-    local _, err = api.request("POST", "/matches/" .. matchID .. "/join", nil, true)
+    local response, err = api.request("POST", "/matches/" .. matchID .. "/join", nil, true)
     if err then
-        return false, err
+        return nil, err
     end
 
     print("[GoTron] match " .. matchID .. " joined successfully")
 
-    return matchID, nil
+    return response, nil
 end
 
 api.createMatch = function(playersCount)
@@ -127,12 +140,12 @@ api.createMatch = function(playersCount)
 
     local match, err = api.request("POST", "/matches", matchReq, true)
     if err then
-        return false, err
+        return nil, err
     end
 
     print("[GoTron] match " .. match.match_id .. " with " .. playersCount .. " players created successfully")
 
-    return match.match_id, nil
+    return match, nil
 end
 
 api.createGuest = function(username)
@@ -144,7 +157,7 @@ api.createGuest = function(username)
 
     local guest, err = api.request("POST", "/players/guest", guestReq, false)
     if err then
-        return false, err
+        return nil, err
     end
 
     api.authToken = guest.token
@@ -157,17 +170,14 @@ end
 api.checkHealth = function()
     print("[GoTron] Connecting to server...")
 
-    local b, err = api.request("GET", "/health", nil, false)
-    if not b or err ~= nil then
-        return nil, newError(
-            "CONNECTION_FAILED",
-            "Could not connect to server"
-        )
+    local response, err = api.request("GET", "/health", nil, false)
+    if err then
+        return nil, err
     end
 
     print("[GoTron] Server health: OK")
 
-    return true, nil
+    return response, nil
 end
 
 return api

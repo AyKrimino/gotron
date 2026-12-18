@@ -46,22 +46,22 @@ function love.load()
         print("[GoTron] " .. err.code .. ": " .. err.message)
     end
 
-    -- local matchID, err = api.createMatch(2)
+    -- local match, err = api.createMatch(2)
     -- if err then
     --     print("[GoTron] " .. err.code .. ": " .. err.message)
     -- end
 
-    local matchID, err = api.joinMatch(0)
+    local response, err = api.joinMatch(0)
     if err then
         print("[GoTron] " .. err.code .. ": " .. err.message)
     end
 
-    local success, err = api.submitCommand(0, "down")
+    local response, err = api.submitCommand(0, "down")
     if err then
         print("[GoTron] " .. err.code .. ": " .. err.message)
     end
 
-    local matchState, err = api.getMatchState(0)
+    local state, err = api.getMatchState(0)
     if err then
         print("[GoTron] " .. err.code .. ": " .. err.message)
     end
