@@ -79,6 +79,62 @@ api.request = function(method, path, data, authenticated)
     return decodedData, nil
 end
 
+api.submitCommand = function(matchID, direction)
+    print("[GoTron] submitting command...")
+
+    local directionReq = {direction = direction}
+
+    local _, err = api.request("POST", "/matches/"..matchID.."/commands", directionReq, true)
+    if err then
+        return false, err
+    end
+
+    print("[GoTron] command: " .. direction .. " submitted successfully")
+
+    return true, nil
+end
+
+api.getMatchState = function(matchID)
+    print("[GoTron] fetching match...")
+
+    local state, err = api.request("GET", "/matches/" .. matchID .. "/state", nil, true)
+    if err then
+        return false, err
+    end
+
+    print("[GoTron] match " .. matchID .. " state fetched successfully")
+
+    return state, nil
+end
+
+api.joinMatch = function(matchID)
+    print("[GoTron] joining match...")
+
+    local _, err = api.request("POST", "/matches/" .. matchID .. "/join", nil, true)
+    if err then
+        return false, err
+    end
+
+    print("[GoTron] match " .. matchID .. " joined successfully")
+
+    return matchID, nil
+end
+
+api.createMatch = function(playersCount)
+    print("[GoTron] creating match...")
+
+    local matchReq = { players_count = playersCount }
+
+    local match, err = api.request("POST", "/matches", matchReq, true)
+    if err then
+        return false, err
+    end
+
+    print("[GoTron] match " .. match.match_id .. " with " .. playersCount .. " players created successfully")
+
+    return match.match_id, nil
+end
+
 api.createGuest = function(username)
     print("[GoTron] creating guest...")
 
