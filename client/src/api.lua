@@ -4,6 +4,8 @@ local ltn12 = require("ltn12")
 
 local api = {}
 
+local REQUEST_TIMEOUT = 5
+
 api.serverBaseURL = ""
 api.authToken = ""
 
@@ -17,6 +19,7 @@ end
 api.init = function(baseURL)
     print("[GoTron] Client initialized")
     api.serverBaseURL = baseURL
+    http.TIMEOUT = REQUEST_TIMEOUT
 end
 
 api.request = function(method, path, data, authenticated)
@@ -60,13 +63,13 @@ api.request = function(method, path, data, authenticated)
     if statusCode < 200 or statusCode >= 300 then
         return nil, newError(
             "HTTP_ERROR",
-            "Server returned HTTP status " .. tostring(statusCode)
+            "Server returned HTTP status " .. tostring(statusCode) .. ": " .. body
         )
     end
 
     local decodedData, decodeErr = cjson.decode(body)
 
-    if not decodedData then
+    if not decodedData or decodeErr then
         return nil, newError(
             "INVALID_JSON",
             decodeErr

@@ -41,7 +41,7 @@ function love.load()
         return
     end
 
-    local guest, err = api.createGuest("moncef")
+    local guest, err = api.createGuest("Guest Name")
     if err then
         print("[GoTron] " .. err.code .. ": " .. err.message)
     end
