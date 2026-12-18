@@ -1,6 +1,7 @@
 local conf = require("conf")
 local renderer = require("src/renderer")
 local api = require("src/api")
+local game = require("src/game")
 
 local rows, cols = 30, 40
 local arena = {}
@@ -46,25 +47,27 @@ function love.load()
         print("[GoTron] " .. err.code .. ": " .. err.message)
     end
 
-    -- local match, err = api.createMatch(2)
+    local match, err = api.createMatch(2)
+    if err then
+        print("[GoTron] " .. err.code .. ": " .. err.message)
+    end
+
+    -- local response, err = api.joinMatch(0)
     -- if err then
     --     print("[GoTron] " .. err.code .. ": " .. err.message)
     -- end
-
-    local response, err = api.joinMatch(0)
-    if err then
-        print("[GoTron] " .. err.code .. ": " .. err.message)
-    end
-
-    local response, err = api.submitCommand(0, "down")
-    if err then
-        print("[GoTron] " .. err.code .. ": " .. err.message)
-    end
+    --
+    -- local response, err = api.submitCommand(0, "down")
+    -- if err then
+    --     print("[GoTron] " .. err.code .. ": " .. err.message)
+    -- end
 
     local state, err = api.getMatchState(0)
     if err then
         print("[GoTron] " .. err.code .. ": " .. err.message)
     end
+
+    game.init()
 end
 
 function love.update(dt)
