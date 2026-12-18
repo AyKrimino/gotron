@@ -40,6 +40,11 @@ function love.load()
         love.event.quit()
         return
     end
+
+    local guest, err = api.createGuest("moncef")
+    if err then
+        print("[GoTron] " .. err.code .. ": " .. err.message)
+    end
 end
 
 function love.update(dt)

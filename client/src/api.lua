@@ -22,7 +22,10 @@ end
 api.request = function(method, path, data, authenticated)
     local fullURL = api.serverBaseURL .. path
 
-    local encodedData = cjson.encode(data)
+    local encodedData = ""
+    if data then
+        encodedData = cjson.encode(data)
+    end
 
     local reqHeaders = {
         ["content-type"] = "application/json",
@@ -35,27 +38,61 @@ api.request = function(method, path, data, authenticated)
         reqHeaders["Authorization"] = "Bearer " .. api.authToken
     end
 
-    local body, statusCode, resHeaders, statusLine = http.request({
+    local responseChunks = {}
+
+    local result, statusCode, resHeaders, statusLine = http.request({
         url = fullURL,
         headers = reqHeaders,
         method = method,
-        source = ltn12.source.string(encodedData)
+        source = ltn12.source.string(encodedData),
+        sink = ltn12.sink.table(responseChunks)
     })
 
-    if not body then
+    if not result then
         return nil, newError(
             "CONNECTION_FAILED",
             statusLine or "Could not connect to server"
         )
     end
 
-    for key, value in pairs(resHeaders) do
-        print(key, value)
+    local body = table.concat(responseChunks)
+
+    if statusCode < 200 or statusCode >= 300 then
+        return nil, newError(
+            "HTTP_ERROR",
+            "Server returned HTTP status " .. tostring(statusCode)
+        )
     end
 
-    print(body, statusCode, resHeaders, statusLine)
+    local decodedData, decodeErr = cjson.decode(body)
 
-    return body, nil
+    if not decodedData then
+        return nil, newError(
+            "INVALID_JSON",
+            decodeErr
+        )
+    end
+
+    return decodedData, nil
+end
+
+api.createGuest = function(username)
+    print("[GoTron] creating guest...")
+
+    local guestReq = {
+        username = username
+    }
+
+    local guest, err = api.request("POST", "/players/guest", guestReq, false)
+    if err then
+        return false, err
+    end
+
+    api.authToken = guest.token
+
+    print("[GoTron] guest " .. username .. " created successfully")
+
+    return guest, nil
 end
 
 api.checkHealth = function()
