@@ -122,7 +122,7 @@ game.createMatch = function(playersCount)
     if err then
         game.error = err
         print("[GoTron] " .. err.code .. ": " .. err.message)
-        return
+        return err
     end
 
     game.matchID = match.match_id
@@ -137,7 +137,7 @@ game.joinMatch = function(matchID)
     if err then
         game.error = err
         print("[GoTron] " .. err.code .. ": " .. err.message)
-        return
+        return err
     end
 
     game.matchID = matchID
