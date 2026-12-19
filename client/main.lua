@@ -47,6 +47,7 @@ local function handleCreateGuest()
         return
     end
 
+    username = ""
     menuErr = ""
 end
 
@@ -74,6 +75,7 @@ local function handleJoinMatch()
         return
     end
 
+    matchID = ""
     lobbyErr = ""
 end
 
@@ -111,7 +113,7 @@ function love.draw()
     elseif state == "lobby" then
         renderer.lobby.draw(matchID, lobbyErr, lobbyFocus)
     elseif state == "waiting" then
-        renderer.waiting.draw(matchID)
+        renderer.waiting.draw(game.matchID)
     elseif state == "playing" then
         love.graphics.setColor(0.012, 0, 0.071)
         love.graphics.rectangle("fill", 0, 0, conf.windowWidth, conf.windowHeight)
@@ -172,7 +174,7 @@ function love.mousepressed(x, y, button)
     elseif game.currentState == "waiting" then
         local cancel = renderer.waiting.handleMousePressed(x, y, button)
         if cancel then
-            local success, err = game.transition("cancel")  -- TODO: cancelling should be sent to server, so that the user created match or joined match, got removed.
+            local success, err = game.transition("cancel") -- TODO: cancelling should be sent to server, so that the user created match or joined match, got removed.
             if not success then
                 print(err)
             end
