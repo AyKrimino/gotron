@@ -26,6 +26,7 @@ local buttonX, buttonY = center(buttonWidth, buttonHeight, conf.windowWidth, con
 local inputWidth, inputHeight = 400, 60
 local inputX, inputY = buttonX, buttonY - 80
 local username = ""
+local focus = false
 
 local function initArena()
     for i = 1, rows do
@@ -64,7 +65,7 @@ function love.draw()
         love.graphics.print("[DEBUG] State: menu", 10, 10)
         love.graphics.print(username, 10, 50)
         renderer.drawButton("Create Guest", buttonX, buttonY, buttonWidth, buttonHeight)
-        renderer.drawInputField(username, inputX, inputY, inputWidth, inputHeight)
+        renderer.drawInputField(username, inputX, inputY, inputWidth, inputHeight, focus)
     elseif state == "authenticating" then
         love.graphics.print("[DEBUG] State: authenticating", 10, 10)
     elseif state == "lobby" then
@@ -88,7 +89,7 @@ function love.keypressed(key, scancode, isrepeat)
         love.event.quit()
     end
 
-    if key == "backspace" then
+    if key == "backspace" and focus then
         username = string.sub(username, 0, #username - 1)
     end
 
@@ -114,16 +115,27 @@ function love.keypressed(key, scancode, isrepeat)
 end
 
 function love.mousepressed(x, y, button)
-    if button == 1
-        and x >= buttonX and x <= buttonX + buttonWidth
-        and y >= buttonY and y <= buttonY + buttonHeight
-    then
-        print("[DEBUG] create guest pressed")
-        game.transition("next")
+    if button == 1 then
+        if x >= buttonX and x <= buttonX + buttonWidth and
+            y >= buttonY and y <= buttonY + buttonHeight
+        then
+            print("[DEBUG] create guest pressed")
+            game.transition("next")
+        end
+
+        if x >= inputX and x <= inputX + inputWidth and
+            y >= inputY and y <= inputY + inputHeight
+        then
+            focus = true
+        else
+            focus = false
+        end
     end
 end
 
 function love.textinput(t)
-    username = username .. t
+    if focus then
+        username = username .. t
+    end
     love.keyboard.setKeyRepeat(true)
 end

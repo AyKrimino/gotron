@@ -1,8 +1,11 @@
 local renderer = {}
 
-renderer.drawInputField = function(text, x, y, width, height)
+renderer.drawInputField = function(text, x, y, width, height, focus)
     local inputWidth, inputHeight, inputX, inputY = width, height, x, y
-    love.graphics.setColor(0, 0, 1)
+    love.graphics.setColor(0, 0, 0.3)
+    if focus then
+        love.graphics.setColor(0, 0, 1)
+    end
     love.graphics.rectangle(
         "line",
         inputX,
