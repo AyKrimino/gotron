@@ -3,6 +3,11 @@ local renderer = require("src/renderer")
 local api = require("src/api")
 local game = require("src/game")
 
+function center(width, height, parentWidth, parentHeight, parentX, parentY)
+    return parentX + (parentWidth / 2) - (width / 2),
+        parentY + (parentHeight / 2) - (height / 2)
+end
+
 local rows, cols = 30, 40
 local arena = {}
 local players = {
@@ -16,7 +21,8 @@ local players = {
         color = { 1.0, 0.45, 0.15 }
     }
 }
-
+local buttonWidth, buttonHeight = 400, 60
+local buttonX, buttonY = center(buttonWidth, buttonHeight, conf.windowWidth, conf.windowHeight, 0, 0)
 
 local function initArena()
     for i = 1, rows do
@@ -51,11 +57,21 @@ end
 function love.draw()
     love.graphics.setColor(0.012, 0, 0.071)
     love.graphics.rectangle("fill", 0, 0, conf.windowWidth, conf.windowHeight)
-    renderer.draw(conf, arena, players)
+    -- renderer.drawArena(conf, arena, players)
+    renderer.drawButton("myBtfdslmkj qn", buttonX, buttonY, buttonWidth, buttonHeight)
 end
 
 function love.keypressed(key, scancode, isrepeat)
     if key == "escape" then
         love.event.quit()
+    end
+end
+
+function love.mousepressed(x, y, button)
+    if button == 1
+        and x >= buttonX and x <= buttonX + buttonWidth
+        and y >= buttonY and y <= buttonY + buttonHeight
+    then
+        print("button pressed")
     end
 end

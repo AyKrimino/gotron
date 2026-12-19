@@ -1,6 +1,26 @@
 local renderer = {}
 
-renderer.draw = function(conf, arena, players)
+renderer.drawButton = function(text, x, y, width, height)
+    local buttonWidth, buttonHeight, buttonX, buttonY = width, height, x, y
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.rectangle(
+        "fill",
+        buttonX,
+        buttonY,
+        buttonWidth,
+        buttonHeight
+    )
+
+    local font = love.graphics.getFont()
+    local textWidth = font:getWidth(text)
+    local textHeight = font:getHeight()
+    local textX, textY = center(textWidth, textHeight, buttonWidth, buttonHeight, buttonX, buttonY)
+
+    love.graphics.setColor(0.5, 0, 0)
+    love.graphics.print(text, textX, textY)
+end
+
+renderer.drawArena = function(conf, arena, players)
     local rows, cols = #arena, #arena[1]
 
     -- local windowWidth, windowHeight = love.graphics.getDimensions()

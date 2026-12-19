@@ -1,4 +1,4 @@
-local api = require("api")
+local api = require("src/api")
 
 local game = {}
 
@@ -111,13 +111,14 @@ game.authenticate = function(username)
     end
 
     game.username = username
+    game.playerID = guest.user_id
     game.transition("success")
 
     return true
 end
 
 game.createMatch = function(playersCount)
-    local match, err = api.createMatch(2)
+    local match, err = api.createMatch(playersCount)
     if err then
         game.error = err
         print("[GoTron] " .. err.code .. ": " .. err.message)
@@ -132,7 +133,7 @@ game.createMatch = function(playersCount)
 end
 
 game.joinMatch = function(matchID)
-    local response, err = api.joinMatch(0)
+    local response, err = api.joinMatch(matchID)
     if err then
         game.error = err
         print("[GoTron] " .. err.code .. ": " .. err.message)
