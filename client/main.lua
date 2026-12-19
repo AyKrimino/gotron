@@ -49,6 +49,7 @@ local function handleCreateGuest()
 
     username = ""
     menuErr = ""
+    menuFocus = false
 end
 
 local function handleCreateMatch()
@@ -77,6 +78,7 @@ local function handleJoinMatch()
 
     matchID = ""
     lobbyErr = ""
+    lobbyFocus = false
 end
 
 function love.load()
