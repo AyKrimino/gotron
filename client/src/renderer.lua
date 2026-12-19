@@ -1,6 +1,51 @@
 local renderer = {}
 
-renderer.drawLabel = function (text, x, y, color)
+renderer.menu = {}
+
+local menu = renderer.menu
+
+menu.buttonWidth = 400
+menu.buttonHeight = 60
+menu.inputWidth = 400
+menu.inputHeight = 60
+
+menu.init = function(conf)
+    menu.buttonX, menu.buttonY = renderer.center(
+        menu.buttonWidth, menu.buttonHeight,
+        conf.windowWidth, conf.windowHeight, 0, 0
+    )
+
+    menu.inputX = menu.buttonX
+    menu.inputY = menu.buttonY - 80
+end
+
+menu.draw = function(username, error, focus)
+    renderer.drawLabel("USERNAME", menu.inputX, menu.inputY - 30, { 0, 0, 1 })
+    renderer.drawInputField(username, menu.inputX, menu.inputY, menu.inputWidth, menu.inputHeight, focus)
+    renderer.drawButton("Create Guest", menu.buttonX, menu.buttonY, menu.buttonWidth, menu.buttonHeight)
+    renderer.drawLabel(error, menu.buttonX, menu.buttonY + menu.buttonHeight + 10, { 1, 0, 0 })
+end
+
+menu.handleMousePressed = function(x, y, button)
+    if button ~= 1 then
+        return nil
+    end
+
+    local createGuest = x >= menu.buttonX and x <= menu.buttonX + menu.buttonWidth and
+        y >= menu.buttonY and y <= menu.buttonY + menu.buttonHeight
+
+    local focus = x >= menu.inputX and x <= menu.inputX + menu.inputWidth and
+        y >= menu.inputY and y <= menu.inputY + menu.inputHeight
+
+    return createGuest, focus
+end
+
+renderer.center = function(width, height, parentWidth, parentHeight, parentX, parentY)
+    return parentX + (parentWidth / 2) - (width / 2),
+        parentY + (parentHeight / 2) - (height / 2)
+end
+
+renderer.drawLabel = function(text, x, y, color)
     love.graphics.setColor(unpack(color))
     love.graphics.print(text, x, y)
 end
@@ -22,7 +67,7 @@ renderer.drawInputField = function(text, x, y, width, height, focus)
     local font = love.graphics.getFont()
     local textWidth = font:getWidth(text)
     local textHeight = font:getHeight()
-    local textX, textY = center(textWidth, textHeight, inputWidth, inputHeight, inputX, inputY)
+    local textX, textY = renderer.center(textWidth, textHeight, inputWidth, inputHeight, inputX, inputY)
     love.graphics.setColor(0.5, 0, 0)
     love.graphics.print(text, textX, textY)
 end
@@ -41,7 +86,7 @@ renderer.drawButton = function(text, x, y, width, height)
     local font = love.graphics.getFont()
     local textWidth = font:getWidth(text)
     local textHeight = font:getHeight()
-    local textX, textY = center(textWidth, textHeight, buttonWidth, buttonHeight, buttonX, buttonY)
+    local textX, textY = renderer.center(textWidth, textHeight, buttonWidth, buttonHeight, buttonX, buttonY)
 
     love.graphics.setColor(0.5, 0, 0)
     love.graphics.print(text, textX, textY)

@@ -61,7 +61,7 @@ game.init = function()
 
     game.username = nil
     game.matchID = nil
-    game.playerID = nil
+    game.userID = nil
     game.matchState = nil
     game.error = nil
 
@@ -112,7 +112,7 @@ game.authenticate = function(username)
     end
 
     game.username = username
-    game.playerID = guest.user_id
+    game.userID = guest.user_id
     game.transition("success")
 
     return nil

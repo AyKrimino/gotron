@@ -3,10 +3,10 @@ local renderer = require("src/renderer")
 local api = require("src/api")
 local game = require("src/game")
 
-function center(width, height, parentWidth, parentHeight, parentX, parentY)
-    return parentX + (parentWidth / 2) - (width / 2),
-        parentY + (parentHeight / 2) - (height / 2)
-end
+-- function Center(width, height, parentWidth, parentHeight, parentX, parentY)
+--     return parentX + (parentWidth / 2) - (width / 2),
+--         parentY + (parentHeight / 2) - (height / 2)
+-- end
 
 local rows, cols = 30, 40
 local arena = {}
@@ -21,10 +21,10 @@ local players = {
         color = { 1.0, 0.45, 0.15 }
     }
 }
-local buttonWidth, buttonHeight = 400, 60
-local buttonX, buttonY = center(buttonWidth, buttonHeight, conf.windowWidth, conf.windowHeight, 0, 0)
-local inputWidth, inputHeight = 400, 60
-local inputX, inputY = buttonX, buttonY - 80
+-- local buttonWidth, buttonHeight = 400, 60
+-- local buttonX, buttonY = Center(buttonWidth, buttonHeight, conf.windowWidth, conf.windowHeight, 0, 0)
+-- local inputWidth, inputHeight = 400, 60
+-- local inputX, inputY = buttonX, buttonY - 80
 local username = ""
 local error = ""
 local focus = false
@@ -47,14 +47,19 @@ local function handleCreateGuest()
         return
     end
 
-    err = game.authenticate(username)
+    local err = game.authenticate(username)
     if err then
         error = game.error.message
+        return
     end
+
+    error = ""
 end
 
 function love.load()
-    initArena(rows, cols)
+    love.keyboard.setKeyRepeat(true)
+
+    initArena()
 
     api.init(conf.serverBaseURL)
     local success, err = api.checkHealth()
@@ -65,6 +70,7 @@ function love.load()
         return
     end
 
+    renderer.menu.init(conf)
     game.init()
 end
 
@@ -75,12 +81,7 @@ function love.draw()
     local state = game.currentState
 
     if state == "menu" then
-        love.graphics.print("[DEBUG] State: menu", 10, 10)
-        love.graphics.print(username, 10, 50)
-        renderer.drawLabel("USERNAME", inputX, inputY - 30, { 0, 0, 1 })
-        renderer.drawInputField(username, inputX, inputY, inputWidth, inputHeight, focus)
-        renderer.drawButton("Create Guest", buttonX, buttonY, buttonWidth, buttonHeight)
-        renderer.drawLabel(error, buttonX, buttonY + buttonHeight + 10, { 1, 0, 0 })
+        renderer.menu.draw(username, error, focus)
     elseif state == "authenticating" then
         love.graphics.print("[DEBUG] State: authenticating", 10, 10)
     elseif state == "lobby" then
@@ -104,6 +105,7 @@ function love.keypressed(key, scancode, isrepeat)
         love.event.quit()
     end
 
+    -- logic works only for ASCII strings
     if key == "backspace" and focus then
         username = string.sub(username, 0, #username - 1)
     end
@@ -130,21 +132,13 @@ function love.keypressed(key, scancode, isrepeat)
 end
 
 function love.mousepressed(x, y, button)
-    if button == 1 then
-        if x >= buttonX and x <= buttonX + buttonWidth and
-            y >= buttonY and y <= buttonY + buttonHeight
-        then
-            -- print("[DEBUG] create guest pressed")
-            -- game.transition("next")
+    if game.currentState == "menu" then
+        local createGuest, inputFocus = renderer.menu.handleMousePressed(x, y, button)
+        if createGuest then
             handleCreateGuest()
         end
-
-        if x >= inputX and x <= inputX + inputWidth and
-            y >= inputY and y <= inputY + inputHeight
-        then
-            focus = true
-        else
-            focus = false
+        if inputFocus ~= nil then
+            focus = inputFocus
         end
     end
 end
@@ -153,5 +147,4 @@ function love.textinput(t)
     if focus then
         username = username .. t
     end
-    love.keyboard.setKeyRepeat(true)
 end
