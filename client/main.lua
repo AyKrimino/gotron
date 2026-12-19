@@ -55,10 +55,27 @@ function love.update(dt)
 end
 
 function love.draw()
-    love.graphics.setColor(0.012, 0, 0.071)
-    love.graphics.rectangle("fill", 0, 0, conf.windowWidth, conf.windowHeight)
-    -- renderer.drawArena(conf, arena, players)
-    renderer.drawButton("myBtfdslmkj qn", buttonX, buttonY, buttonWidth, buttonHeight)
+    local state = game.currentState
+
+    if state == "menu" then
+        love.graphics.print("[DEBUG] State: menu", 10, 10)
+        renderer.drawButton("Create Guest", buttonX, buttonY, buttonWidth, buttonHeight)
+    elseif state == "authenticating" then
+        love.graphics.print("[DEBUG] State: authenticating", 10, 10)
+    elseif state == "lobby" then
+        love.graphics.print("[DEBUG] State: lobby", 10, 10)
+    elseif state == "waiting" then
+        love.graphics.print("[DEBUG] State: waiting", 10, 10)
+    elseif state == "playing" then
+        love.graphics.setColor(0.012, 0, 0.071)
+        love.graphics.rectangle("fill", 0, 0, conf.windowWidth, conf.windowHeight)
+
+        renderer.drawArena(conf, arena, players)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.print("[DEBUG] State: playing", 10, 10)
+    elseif state == "finished" then
+        love.graphics.print("[DEBUG] State: finished", 10, 10)
+    end
 end
 
 function love.keypressed(key, scancode, isrepeat)
@@ -72,6 +89,7 @@ function love.mousepressed(x, y, button)
         and x >= buttonX and x <= buttonX + buttonWidth
         and y >= buttonY and y <= buttonY + buttonHeight
     then
-        print("button pressed")
+        print("[DEBUG] create guest pressed")
+        game.transition("next")
     end
 end

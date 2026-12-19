@@ -33,7 +33,8 @@ local states = {
             print("Wait for the second player")
         end,
         transitions = {
-            next = "playing"
+            started = "playing",
+            cancel = "lobby"
         },
     },
     playing = {
@@ -41,7 +42,7 @@ local states = {
             print("Actual gameplay")
         end,
         transitions = {
-            next = "finished"
+            finished = "finished"
         },
     },
     finished = {
