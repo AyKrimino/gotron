@@ -23,6 +23,7 @@ local players = {
 }
 local buttonWidth, buttonHeight = 400, 60
 local buttonX, buttonY = center(buttonWidth, buttonHeight, conf.windowWidth, conf.windowHeight, 0, 0)
+local username = ""
 
 local function initArena()
     for i = 1, rows do
@@ -59,6 +60,7 @@ function love.draw()
 
     if state == "menu" then
         love.graphics.print("[DEBUG] State: menu", 10, 10)
+        love.graphics.print(username, 10, 50)
         renderer.drawButton("Create Guest", buttonX, buttonY, buttonWidth, buttonHeight)
     elseif state == "authenticating" then
         love.graphics.print("[DEBUG] State: authenticating", 10, 10)
@@ -81,6 +83,10 @@ end
 function love.keypressed(key, scancode, isrepeat)
     if key == "escape" then
         love.event.quit()
+    end
+
+    if key == "backspace" then
+        username = string.sub(username, 0, #username - 1)
     end
 
     -- 1	Trigger authentication
@@ -112,4 +118,9 @@ function love.mousepressed(x, y, button)
         print("[DEBUG] create guest pressed")
         game.transition("next")
     end
+end
+
+function love.textinput(t)
+    username = username .. t
+    love.keyboard.setKeyRepeat(true)
 end
