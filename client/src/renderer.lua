@@ -1,5 +1,10 @@
 local renderer = {}
 
+renderer.drawLabel = function (text, x, y, color)
+    love.graphics.setColor(unpack(color))
+    love.graphics.print(text, x, y)
+end
+
 renderer.drawInputField = function(text, x, y, width, height, focus)
     local inputWidth, inputHeight, inputX, inputY = width, height, x, y
     love.graphics.setColor(0, 0, 0.3)

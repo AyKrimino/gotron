@@ -115,7 +115,7 @@ game.authenticate = function(username)
     game.playerID = guest.user_id
     game.transition("success")
 
-    return true
+    return nil
 end
 
 game.createMatch = function(playersCount)
@@ -130,7 +130,7 @@ game.createMatch = function(playersCount)
 
     game.next()
 
-    return true
+    return nil
 end
 
 game.joinMatch = function(matchID)
@@ -145,7 +145,7 @@ game.joinMatch = function(matchID)
 
     game.next()
 
-    return true
+    return nil
 end
 
 return game

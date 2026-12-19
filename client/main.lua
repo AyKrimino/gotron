@@ -26,6 +26,7 @@ local buttonX, buttonY = center(buttonWidth, buttonHeight, conf.windowWidth, con
 local inputWidth, inputHeight = 400, 60
 local inputX, inputY = buttonX, buttonY - 80
 local username = ""
+local error = ""
 local focus = false
 
 local function initArena()
@@ -38,6 +39,18 @@ local function initArena()
 
     arena[16][6] = 1  -- player 1 spawn position
     arena[16][35] = 2 -- player 2 spawn position
+end
+
+local function handleCreateGuest()
+    if username == "" then
+        error = "Username is required."
+        return
+    end
+
+    err = game.authenticate(username)
+    if err then
+        error = game.error.message
+    end
 end
 
 function love.load()
@@ -64,8 +77,10 @@ function love.draw()
     if state == "menu" then
         love.graphics.print("[DEBUG] State: menu", 10, 10)
         love.graphics.print(username, 10, 50)
-        renderer.drawButton("Create Guest", buttonX, buttonY, buttonWidth, buttonHeight)
+        renderer.drawLabel("USERNAME", inputX, inputY - 30, { 0, 0, 1 })
         renderer.drawInputField(username, inputX, inputY, inputWidth, inputHeight, focus)
+        renderer.drawButton("Create Guest", buttonX, buttonY, buttonWidth, buttonHeight)
+        renderer.drawLabel(error, buttonX, buttonY + buttonHeight + 10, { 1, 0, 0 })
     elseif state == "authenticating" then
         love.graphics.print("[DEBUG] State: authenticating", 10, 10)
     elseif state == "lobby" then
@@ -119,8 +134,9 @@ function love.mousepressed(x, y, button)
         if x >= buttonX and x <= buttonX + buttonWidth and
             y >= buttonY and y <= buttonY + buttonHeight
         then
-            print("[DEBUG] create guest pressed")
-            game.transition("next")
+            -- print("[DEBUG] create guest pressed")
+            -- game.transition("next")
+            handleCreateGuest()
         end
 
         if x >= inputX and x <= inputX + inputWidth and
