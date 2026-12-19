@@ -1,3 +1,5 @@
+local api = require("api")
+
 local game = {}
 
 local states = {
@@ -93,6 +95,53 @@ game.transition = function(event)
 
     game.currentState = nextState
     game.enterCurrentState()
+
+    return true
+end
+
+game.authenticate = function(username)
+    game.next()
+
+    local guest, err = api.createGuest(username)
+    if err then
+        game.error = err
+        print("[GoTron] " .. err.code .. ": " .. err.message)
+        game.transition("failure")
+        return err
+    end
+
+    game.username = username
+    game.transition("success")
+
+    return true
+end
+
+game.createMatch = function(playersCount)
+    local match, err = api.createMatch(2)
+    if err then
+        game.error = err
+        print("[GoTron] " .. err.code .. ": " .. err.message)
+        return
+    end
+
+    game.matchID = match.match_id
+
+    game.next()
+
+    return true
+end
+
+game.joinMatch = function(matchID)
+    local response, err = api.joinMatch(0)
+    if err then
+        game.error = err
+        print("[GoTron] " .. err.code .. ": " .. err.message)
+        return
+    end
+
+    game.matchID = matchID
+
+    game.next()
 
     return true
 end

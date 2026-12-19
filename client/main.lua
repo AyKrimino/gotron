@@ -42,31 +42,6 @@ function love.load()
         return
     end
 
-    local guest, err = api.createGuest("Guest Name")
-    if err then
-        print("[GoTron] " .. err.code .. ": " .. err.message)
-    end
-
-    local match, err = api.createMatch(2)
-    if err then
-        print("[GoTron] " .. err.code .. ": " .. err.message)
-    end
-
-    -- local response, err = api.joinMatch(0)
-    -- if err then
-    --     print("[GoTron] " .. err.code .. ": " .. err.message)
-    -- end
-    --
-    -- local response, err = api.submitCommand(0, "down")
-    -- if err then
-    --     print("[GoTron] " .. err.code .. ": " .. err.message)
-    -- end
-
-    local state, err = api.getMatchState(0)
-    if err then
-        print("[GoTron] " .. err.code .. ": " .. err.message)
-    end
-
     game.init()
 end
 
