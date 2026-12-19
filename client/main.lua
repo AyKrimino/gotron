@@ -3,11 +3,6 @@ local renderer = require("src/renderer")
 local api = require("src/api")
 local game = require("src/game")
 
--- function Center(width, height, parentWidth, parentHeight, parentX, parentY)
---     return parentX + (parentWidth / 2) - (width / 2),
---         parentY + (parentHeight / 2) - (height / 2)
--- end
-
 local rows, cols = 30, 40
 local arena = {}
 local players = {
@@ -21,13 +16,12 @@ local players = {
         color = { 1.0, 0.45, 0.15 }
     }
 }
--- local buttonWidth, buttonHeight = 400, 60
--- local buttonX, buttonY = Center(buttonWidth, buttonHeight, conf.windowWidth, conf.windowHeight, 0, 0)
--- local inputWidth, inputHeight = 400, 60
--- local inputX, inputY = buttonX, buttonY - 80
 local username = ""
-local error = ""
-local focus = false
+local menuErr = ""
+local menuFocus = false
+local matchID = ""
+local lobbyErr = ""
+local lobbyFocus = false
 
 local function initArena()
     for i = 1, rows do
@@ -43,17 +37,44 @@ end
 
 local function handleCreateGuest()
     if username == "" then
-        error = "Username is required."
+        menuErr = "Username is required."
         return
     end
 
     local err = game.authenticate(username)
     if err then
-        error = game.error.message
+        menuErr = game.error.message
         return
     end
 
-    error = ""
+    menuErr = ""
+end
+
+local function handleCreateMatch()
+    local playersCount = 2 -- TODO: support more players
+
+    local err = game.createMatch(playersCount)
+    if err then
+        lobbyErr = game.error.message
+        return
+    end
+
+    lobbyErr = ""
+end
+
+local function handleJoinMatch()
+    if matchID == "" then
+        lobbyErr = "Match ID is required."
+        return
+    end
+
+    local err = game.joinMatch(matchID)
+    if err then
+        lobbyErr = game.error.message
+        return
+    end
+
+    lobbyErr = ""
 end
 
 function love.load()
@@ -71,6 +92,9 @@ function love.load()
     end
 
     renderer.menu.init(conf)
+    renderer.lobby.init(conf)
+    renderer.waiting.init(conf)
+
     game.init()
 end
 
@@ -81,13 +105,13 @@ function love.draw()
     local state = game.currentState
 
     if state == "menu" then
-        renderer.menu.draw(username, error, focus)
+        renderer.menu.draw(username, menuErr, menuFocus)
     elseif state == "authenticating" then
         love.graphics.print("[DEBUG] State: authenticating", 10, 10)
     elseif state == "lobby" then
-        love.graphics.print("[DEBUG] State: lobby", 10, 10)
+        renderer.lobby.draw(matchID, lobbyErr, lobbyFocus)
     elseif state == "waiting" then
-        love.graphics.print("[DEBUG] State: waiting", 10, 10)
+        renderer.waiting.draw(matchID)
     elseif state == "playing" then
         love.graphics.setColor(0.012, 0, 0.071)
         love.graphics.rectangle("fill", 0, 0, conf.windowWidth, conf.windowHeight)
@@ -106,28 +130,22 @@ function love.keypressed(key, scancode, isrepeat)
     end
 
     -- logic works only for ASCII strings
-    if key == "backspace" and focus then
-        username = string.sub(username, 0, #username - 1)
+    if key == "backspace" then
+        if menuFocus then
+            username = string.sub(username, 0, #username - 1)
+        end
+        if lobbyFocus then
+            matchID = string.sub(matchID, 0, #matchID - 1)
+        end
     end
 
-    -- 1	Trigger authentication
-    if key == "1" then
-        game.transition("next")
-        -- 2	Trigger successful authentication
-    elseif key == "2" then
-        game.transition("success")
-        -- 3	Move to waiting
-    elseif key == "3" then
-        game.transition("next")
-        -- 4	Move to playing
-    elseif key == "4" then
-        game.transition("started")
-        -- 5	Move to finished
-    elseif key == "5" then
-        game.transition("finished")
-        -- 0	Return to menu
-    elseif key == "0" then
-        game.transition("next")
+    if key == "return" then
+        if menuFocus then
+            handleCreateGuest()
+        end
+        if lobbyFocus then
+            handleJoinMatch()
+        end
     end
 end
 
@@ -138,13 +156,35 @@ function love.mousepressed(x, y, button)
             handleCreateGuest()
         end
         if inputFocus ~= nil then
-            focus = inputFocus
+            menuFocus = inputFocus
+        end
+    elseif game.currentState == "lobby" then
+        local createMatch, joinMatch, inputFocus = renderer.lobby.handleMousePressed(x, y, button)
+        if createMatch then
+            handleCreateMatch()
+        end
+        if joinMatch then
+            handleJoinMatch()
+        end
+        if inputFocus ~= nil then
+            lobbyFocus = inputFocus
+        end
+    elseif game.currentState == "waiting" then
+        local cancel = renderer.waiting.handleMousePressed(x, y, button)
+        if cancel then
+            local success, err = game.transition("cancel")  -- TODO: cancelling should be sent to server, so that the user created match or joined match, got removed.
+            if not success then
+                print(err)
+            end
         end
     end
 end
 
 function love.textinput(t)
-    if focus then
+    if menuFocus then
         username = username .. t
+    end
+    if lobbyFocus then
+        matchID = matchID .. t
     end
 end

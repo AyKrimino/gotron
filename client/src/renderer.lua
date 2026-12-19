@@ -4,12 +4,12 @@ renderer.menu = {}
 
 local menu = renderer.menu
 
-menu.buttonWidth = 400
-menu.buttonHeight = 60
-menu.inputWidth = 400
-menu.inputHeight = 60
-
 menu.init = function(conf)
+    menu.buttonWidth = 400
+    menu.buttonHeight = 60
+    menu.inputWidth = 400
+    menu.inputHeight = 60
+
     menu.buttonX, menu.buttonY = renderer.center(
         menu.buttonWidth, menu.buttonHeight,
         conf.windowWidth, conf.windowHeight, 0, 0
@@ -38,6 +38,129 @@ menu.handleMousePressed = function(x, y, button)
         y >= menu.inputY and y <= menu.inputY + menu.inputHeight
 
     return createGuest, focus
+end
+
+renderer.lobby = {}
+
+local lobby = renderer.lobby
+
+lobby.init = function(conf)
+    lobby.buttonWidth = 400
+    lobby.buttonHeight = 60
+    lobby.inputWidth = 400
+    lobby.inputHeight = 60
+
+    lobby.createMatchButtonX, lobby.createMatchButtonY = renderer.center(
+        lobby.buttonWidth, lobby.buttonHeight,
+        conf.windowWidth, conf.windowHeight, 0, 0
+    )
+    lobby.createMatchButtonY = lobby.createMatchButtonY - 200
+    lobby.inputX = lobby.createMatchButtonX
+    lobby.inputY = lobby.createMatchButtonY + lobby.buttonHeight + 20
+
+    lobby.joinMatchButtonX = lobby.createMatchButtonX
+    lobby.joinMatchButtonY = lobby.inputY + lobby.buttonHeight + 20
+end
+
+lobby.draw = function(matchID, error, focus)
+    renderer.drawLabel("GoTron Game", 0, 0, { 0, 0, 1 })
+
+    renderer.drawLabel(
+        "Create a match",
+        lobby.createMatchButtonX,
+        lobby.createMatchButtonY - 30,
+        { 0, 0, 1 }
+    )
+    renderer.drawButton(
+        "Create Match",
+        lobby.createMatchButtonX,
+        lobby.createMatchButtonY,
+        lobby.buttonWidth,
+        lobby.buttonHeight
+    )
+
+    renderer.drawLabel(
+        "Join a match",
+        lobby.inputX,
+        lobby.inputY - 20,
+        { 0, 0, 1 }
+    )
+    renderer.drawInputField(
+        matchID,
+        lobby.inputX,
+        lobby.inputY,
+        lobby.inputWidth,
+        lobby.inputHeight,
+        focus
+    )
+    renderer.drawButton(
+        "Join Match",
+        lobby.joinMatchButtonX,
+        lobby.joinMatchButtonY,
+        lobby.buttonWidth,
+        lobby.buttonHeight
+    )
+
+    renderer.drawLabel(
+        error,
+        lobby.joinMatchButtonX,
+        lobby.joinMatchButtonY + lobby.buttonHeight + 10,
+        { 1, 0, 0 }
+    )
+end
+
+lobby.handleMousePressed = function(x, y, button)
+    if button ~= 1 then
+        return nil
+    end
+
+    local createMatch = x >= lobby.createMatchButtonX and x <= lobby.createMatchButtonX + lobby.buttonWidth and
+        y >= lobby.createMatchButtonY and y <= lobby.createMatchButtonY + lobby.buttonHeight
+
+    local joinMatch = x >= lobby.joinMatchButtonX and x <= lobby.joinMatchButtonX + lobby.buttonWidth and
+        y >= lobby.joinMatchButtonY and y <= lobby.joinMatchButtonY + lobby.buttonHeight
+
+    local focus = x >= lobby.inputX and x <= lobby.inputX + lobby.inputWidth and
+        y >= lobby.inputY and y <= lobby.inputY + lobby.inputHeight
+
+    return createMatch, joinMatch, focus
+end
+
+renderer.waiting = {}
+
+local waiting = renderer.waiting
+
+waiting.init = function(conf)
+    waiting.buttonWidth = 400
+    waiting.buttonHeight = 60
+    waiting.buttonX, waiting.buttonY = renderer.center(
+        waiting.buttonWidth, waiting.buttonHeight,
+        conf.windowWidth, conf.windowHeight, 0, 0
+    )
+end
+
+waiting.draw = function(matchID)
+    renderer.drawLabel("waiting for opponent...", 10, 10, { 0, 0, 1 })
+    renderer.drawLabel(matchID, 10, 30, { 0, 1, 1 })
+
+    renderer.drawButton(
+        "CANCEL",
+        waiting.buttonX,
+        waiting.buttonY,
+        waiting.buttonWidth,
+        waiting.buttonHeight
+    )
+end
+
+waiting.handleMousePressed = function(x, y, button)
+    if button ~= 1 then
+        return nil
+    end
+
+    local btn = x >= waiting.buttonX and x <= waiting.buttonX + waiting.buttonWidth and
+        y >= waiting.buttonY and y <= waiting.buttonY + waiting.buttonHeight
+
+    return btn
 end
 
 renderer.center = function(width, height, parentWidth, parentHeight, parentX, parentY)
