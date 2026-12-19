@@ -82,6 +82,26 @@ function love.keypressed(key, scancode, isrepeat)
     if key == "escape" then
         love.event.quit()
     end
+
+    -- 1	Trigger authentication
+    if key == "1" then
+        game.transition("next")
+        -- 2	Trigger successful authentication
+    elseif key == "2" then
+        game.transition("success")
+        -- 3	Move to waiting
+    elseif key == "3" then
+        game.transition("next")
+        -- 4	Move to playing
+    elseif key == "4" then
+        game.transition("started")
+        -- 5	Move to finished
+    elseif key == "5" then
+        game.transition("finished")
+        -- 0	Return to menu
+    elseif key == "0" then
+        game.transition("next")
+    end
 end
 
 function love.mousepressed(x, y, button)
