@@ -1,5 +1,24 @@
 local renderer = {}
 
+renderer.drawInputField = function(text, x, y, width, height)
+    local inputWidth, inputHeight, inputX, inputY = width, height, x, y
+    love.graphics.setColor(0, 0, 1)
+    love.graphics.rectangle(
+        "line",
+        inputX,
+        inputY,
+        inputWidth,
+        inputHeight
+    )
+
+    local font = love.graphics.getFont()
+    local textWidth = font:getWidth(text)
+    local textHeight = font:getHeight()
+    local textX, textY = center(textWidth, textHeight, inputWidth, inputHeight, inputX, inputY)
+    love.graphics.setColor(0.5, 0, 0)
+    love.graphics.print(text, textX, textY)
+end
+
 renderer.drawButton = function(text, x, y, width, height)
     local buttonWidth, buttonHeight, buttonX, buttonY = width, height, x, y
     love.graphics.setColor(1, 1, 1)

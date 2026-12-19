@@ -23,6 +23,8 @@ local players = {
 }
 local buttonWidth, buttonHeight = 400, 60
 local buttonX, buttonY = center(buttonWidth, buttonHeight, conf.windowWidth, conf.windowHeight, 0, 0)
+local inputWidth, inputHeight = 400, 60
+local inputX, inputY = buttonX, buttonY - 80
 local username = ""
 
 local function initArena()
@@ -62,6 +64,7 @@ function love.draw()
         love.graphics.print("[DEBUG] State: menu", 10, 10)
         love.graphics.print(username, 10, 50)
         renderer.drawButton("Create Guest", buttonX, buttonY, buttonWidth, buttonHeight)
+        renderer.drawInputField(username, inputX, inputY, inputWidth, inputHeight)
     elseif state == "authenticating" then
         love.graphics.print("[DEBUG] State: authenticating", 10, 10)
     elseif state == "lobby" then
