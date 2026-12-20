@@ -87,12 +87,12 @@ function love.load()
 end
 
 local t = 0.0
-local delta = 0.5
+local delta = 0.1
 function love.update(dt)
     t = t + dt
     if t >= delta then
         t = t - delta
-        if game.currentState == "waiting" then
+        if game.currentState == "waiting" or game.currentState == "playing" then
             local err = game.getMatchState(game.matchID)
             if err then
                 print(err)
