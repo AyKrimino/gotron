@@ -36,7 +36,9 @@ func startMatchLoop(ctx context.Context, sess *matchSession, matchID, tickRate i
 
 			if isMatchFinished {
 				slog.Info(fmt.Sprintf("Match %d ended.", matchID))
+				sess.mu.Lock()
 				slog.Info(fmt.Sprintf("Match %d/%s", matchID, sess.state.result.String()))
+				sess.mu.Unlock()
 				return
 			}
 
