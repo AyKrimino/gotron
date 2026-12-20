@@ -152,10 +152,10 @@ function love.keypressed(key, scancode, isrepeat)
 
     -- logic works only for ASCII strings
     if key == "backspace" then
-        if menuFocus then
+        if game.currentState == "menu" and menuFocus then
             username = string.sub(username, 0, #username - 1)
         end
-        if lobbyFocus then
+        if game.currentState == "lobby" and lobbyFocus then
             matchID = string.sub(matchID, 0, #matchID - 1)
         end
     end
@@ -202,10 +202,10 @@ function love.mousepressed(x, y, button)
 end
 
 function love.textinput(t)
-    if menuFocus then
+    if game.currentState == "menu" and menuFocus then
         username = username .. t
     end
-    if lobbyFocus then
+    if game.currentState == "lobby" and lobbyFocus then
         matchID = matchID .. t
     end
 end
