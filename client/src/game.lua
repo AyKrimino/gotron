@@ -158,9 +158,9 @@ game.getMatchState = function(matchID)
 
     game.matchState = state
 
-    if state.status == "ongoing" then
+    if game.currentState == "waiting" and state.status == "ongoing" then
         game.transition("started")
-    elseif state.status == "draw" or state.status == "won" or state.status == "stopped" then
+    elseif game.currentState == "playing" and (state.status == "draw" or state.status == "won" or state.status == "stopped") then
         game.transition("finished")
     end
 
