@@ -3,8 +3,6 @@ local renderer = require("src/renderer")
 local api = require("src/api")
 local game = require("src/game")
 
-local rows, cols = 30, 40
-local arena = {}
 local players = {
     [0] = {
         color = { 0.012, 0, 0.071 }
@@ -22,18 +20,6 @@ local menuFocus = false
 local matchID = ""
 local lobbyErr = ""
 local lobbyFocus = false
-
-local function initArena()
-    for i = 1, rows do
-        arena[i] = {}
-        for j = 1, cols do
-            arena[i][j] = 0
-        end
-    end
-
-    arena[16][6] = 1  -- player 1 spawn position
-    arena[16][35] = 2 -- player 2 spawn position
-end
 
 local function handleCreateGuest()
     if username == "" then
@@ -83,8 +69,6 @@ end
 
 function love.load()
     love.keyboard.setKeyRepeat(true)
-
-    initArena()
 
     api.init(conf.serverBaseURL)
     local success, err = api.checkHealth()
@@ -137,7 +121,7 @@ function love.draw()
         love.graphics.setColor(0.012, 0, 0.071)
         love.graphics.rectangle("fill", 0, 0, conf.windowWidth, conf.windowHeight)
 
-        renderer.drawArena(conf, arena, players)
+        renderer.drawArena(conf, game.matchState.arena.grid, players)
         love.graphics.setColor(1, 1, 1)
         love.graphics.print("[DEBUG] State: playing", 10, 10)
     elseif state == "finished" then
