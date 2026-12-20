@@ -20,17 +20,17 @@ const (
 func (m matchResult) String() string {
 	switch m {
 	case MatchWaiting:
-		return "Match waiting."
+		return "waiting"
 	case MatchReady:
-		return "Match ready."
+		return "ready"
 	case MatchOngoing:
-		return "Match ongoing."
+		return "ongoing"
 	case MatchWon:
-		return "Match won."
+		return "won"
 	case MatchDraw:
-		return "Match draw."
+		return "draw"
 	case MatchStopped:
-		return "Match stopped."
+		return "stopped"
 	default:
 		return ""
 	}

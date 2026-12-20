@@ -148,4 +148,21 @@ game.joinMatch = function(matchID)
     return nil
 end
 
+game.getMatchState = function(matchID)
+    local state, err = api.getMatchState(matchID)
+    if err then
+        game.error = err
+        print("[GoTron] " .. err.code .. ": " .. err.message)
+        return err
+    end
+
+    game.matchState = state
+
+    if state.status == "ongoing" then
+        game.transition("started")
+    end
+
+    return nil
+end
+
 return game

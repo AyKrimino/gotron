@@ -102,7 +102,27 @@ function love.load()
     game.init()
 end
 
+local t = 0.0
+local delta = 0.25
 function love.update(dt)
+    t = t + dt
+    if t >= delta then
+        t = t - delta
+        if game.currentState == "waiting" then
+            if game.matchState then
+                for key, value in pairs(game.matchState) do
+                    print("[DEBUG] key: " .. key)
+                    if type(value) == "string" then
+                        print("[DEBUG] value: " .. value)
+                    end
+                end
+            end
+            local err = game.getMatchState(game.matchID)
+            if err then
+                print(err)
+            end
+        end
+    end
 end
 
 function love.draw()

@@ -17,10 +17,10 @@ type matchSession struct {
 }
 
 func (m *matchSession) Details() MatchDetails {
-    m.mu.Lock()
-    defer m.mu.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
 
-    return m.state.details()
+	return m.state.details()
 }
 
 type Manager interface {
@@ -232,19 +232,19 @@ func (m *manager) Run(ctx context.Context) {
 				continue
 			}
 
-			m.mu.RLock()
-
 			sess.mu.Lock()
-			if sess.state.isMatchReady() {
+			isMatchReady := sess.state.isMatchReady()
+			sess.mu.Unlock()
+
+			if isMatchReady {
+				sess.mu.Lock()
 				sess.state.setMatchOngoing()
+				sess.mu.Unlock()
 
 				m.wg.Go(func() {
 					startMatchLoop(ctx, sess, matchID, m.Server.TickRate)
 				})
 			}
-			sess.mu.Unlock()
-
-			m.mu.RUnlock()
 		case <-ctx.Done():
 			slog.Info("Shutdown signal received")
 

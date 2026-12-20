@@ -5,5 +5,8 @@ build:
 run:build
 	@./bin/main
 
+dev:
+	@go run -race ./cmd/server/
+
 test:
 	@go test ./... -v
