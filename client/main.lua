@@ -127,7 +127,12 @@ function love.draw()
     elseif state == "lobby" then
         renderer.lobby.draw(matchID, lobbyErr, lobbyFocus)
     elseif state == "waiting" then
-        renderer.waiting.draw(game.matchID)
+        renderer.waiting.draw(
+            game.matchID,
+            game.matchState and game.matchState.curr_players_count or "",
+            game.matchState and game.matchState.max_players_count or "",
+            game.matchState and game.matchState.status or ""
+        )
     elseif state == "playing" then
         love.graphics.setColor(0.012, 0, 0.071)
         love.graphics.rectangle("fill", 0, 0, conf.windowWidth, conf.windowHeight)

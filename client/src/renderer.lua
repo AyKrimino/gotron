@@ -139,9 +139,22 @@ waiting.init = function(conf)
     )
 end
 
-waiting.draw = function(matchID)
-    renderer.drawLabel("waiting for opponent...", 10, 10, { 0, 0, 1 })
-    renderer.drawLabel(matchID, 10, 30, { 0, 1, 1 })
+waiting.draw = function(matchID, currPlayersCount, maxPlayersCount, status)
+    renderer.drawLabel("GoTron Game", 10, 0, { 0, 0, 1 })
+
+    renderer.drawLabel("waiting for opponent...", 10, 30, { 0, 0, 1 })
+
+    renderer.drawLabel("Match ID", 10, 50, { 0, 1, 1 })
+    renderer.drawLabel("Match-" .. matchID, 10, 70, { 0, 0, 1 })
+
+    renderer.drawLabel(
+        "Players " .. currPlayersCount .. "/" .. maxPlayersCount,
+        10,
+        90,
+        { 0, 1, 1 }
+    )
+
+    renderer.drawLabel("Status " .. status, 10, 110, { 0, 0, 1 })
 
     renderer.drawButton(
         "CANCEL",
