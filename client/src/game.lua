@@ -61,6 +61,7 @@ game.init = function()
 
     game.username = nil
     game.matchID = nil
+    game.playerID = nil
     game.userID = nil
     game.matchState = nil
     game.error = nil
@@ -127,6 +128,7 @@ game.createMatch = function(playersCount)
     end
 
     game.matchID = match.match_id
+    game.playerID = match.player_id
 
     game.next()
 
@@ -142,6 +144,7 @@ game.joinMatch = function(matchID)
     end
 
     game.matchID = matchID
+    game.playerID = response.player_id
 
     game.next()
 

@@ -248,7 +248,7 @@ func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
 		"match_id", matchID,
 	)
 
-	writeJSON(w, http.StatusCreated, map[string]int{"match_id": matchID})
+	writeJSON(w, http.StatusCreated, map[string]any{"match_id": matchID, "player_id": user.PlayerID})
 }
 
 func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
@@ -308,7 +308,7 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 		"match_id", matchID,
 	)
 
-	writeJSON(w, http.StatusCreated, map[string]int{"match_id": matchID})
+	writeJSON(w, http.StatusCreated, map[string]any{"match_id": matchID, "player_id": user.PlayerID})
 }
 
 func (s *server) getMatchHandler(w http.ResponseWriter, r *http.Request) {
