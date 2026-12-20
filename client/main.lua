@@ -152,6 +152,33 @@ function love.keypressed(key, scancode, isrepeat)
             handleJoinMatch()
         end
     end
+
+    if game.currentState == "playing" then
+        if scancode == "w" or key == "up" then
+            local _, err = api.submitCommand(game.matchID, "up")
+            if err then
+                print(err)
+            end
+        end
+        if scancode == "d" or key == "right" then
+            local _, err = api.submitCommand(game.matchID, "right")
+            if err then
+                print(err)
+            end
+        end
+        if scancode == "s" or key == "down" then
+            local _, err = api.submitCommand(game.matchID, "down")
+            if err then
+                print(err)
+            end
+        end
+        if scancode == "a" or key == "left" then
+            local _, err = api.submitCommand(game.matchID, "left")
+            if err then
+                print(err)
+            end
+        end
+    end
 end
 
 function love.mousepressed(x, y, button)
