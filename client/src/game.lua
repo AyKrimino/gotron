@@ -160,6 +160,8 @@ game.getMatchState = function(matchID)
 
     if state.status == "ongoing" then
         game.transition("started")
+    elseif state.status == "draw" or state.status == "won" or state.status == "stopped" then
+        game.transition("finished")
     end
 
     return nil
