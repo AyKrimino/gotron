@@ -228,7 +228,7 @@ renderer.drawButton = function(text, x, y, width, height)
     love.graphics.print(text, textX, textY)
 end
 
-renderer.drawArena = function(conf, arena, players)
+renderer.drawArena = function(conf, arena, players, colors)
     local rows, cols = #arena, #arena[1]
 
     -- local windowWidth, windowHeight = love.graphics.getDimensions()
@@ -247,7 +247,7 @@ renderer.drawArena = function(conf, arena, players)
         for j = 1, cols do
             local currCell = arena[i][j]
 
-            love.graphics.setColor(unpack(players[currCell].color))
+            love.graphics.setColor(unpack(colors[currCell].color))
             love.graphics.rectangle(
                 "fill",
                 (j - 1) * gap + 4,
@@ -255,6 +255,23 @@ renderer.drawArena = function(conf, arena, players)
                 gap - 8,
                 gap - 8
             )
+
+            if currCell ~= 0 then
+                for k = 1, #players do
+                    if players[k].x + 1 == j and players[k].y + 1 == i then
+                        love.graphics.setColor(1, 1, 1)
+                        love.graphics.polygon(
+                            "fill",
+                            (j - 1) * gap + 5,
+                            (i - 1) * gap + 5,
+                            (j - 1) * gap + 14,
+                            (i - 1) * gap + 5,
+                            (j - 1) * gap + 5,
+                            (i - 1) * gap + 14
+                        )
+                    end
+                end
+            end
         end
     end
 end

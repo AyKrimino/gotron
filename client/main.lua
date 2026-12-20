@@ -3,7 +3,7 @@ local renderer = require("src/renderer")
 local api = require("src/api")
 local game = require("src/game")
 
-local players = {
+local colors = {
     [0] = {
         color = { 0.012, 0, 0.071 }
     },
@@ -121,7 +121,7 @@ function love.draw()
         love.graphics.setColor(0.012, 0, 0.071)
         love.graphics.rectangle("fill", 0, 0, conf.windowWidth, conf.windowHeight)
 
-        renderer.drawArena(conf, game.matchState.arena.grid, players)
+        renderer.drawArena(conf, game.matchState.arena.grid, game.matchState.players, colors)
         love.graphics.setColor(1, 1, 1)
         love.graphics.print("[DEBUG] State: playing", 10, 10)
     elseif state == "finished" then
