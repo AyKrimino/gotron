@@ -46,7 +46,6 @@ local function processRequests()
 end
 
 local function start(...)
-    -- local baseURL = ...
     api.init(...)
 
     local success, err = api.checkHealth()
