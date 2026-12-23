@@ -2,6 +2,7 @@ local conf = require("conf")
 local renderer = require("src/renderer")
 local api = require("src/api")
 local game = require("src/game")
+local net = require("src/net")
 
 local colors = {
     [0] = {
@@ -20,6 +21,7 @@ local menuFocus = false
 local matchID = ""
 local lobbyErr = ""
 local lobbyFocus = false
+local reqID = 1
 
 local function handleCreateGuest()
     if username == "" then
@@ -79,6 +81,14 @@ function love.load()
         return
     end
 
+    -- local ch = love.thread.getChannel("ch")
+    -- local t = love.thread.newThread("src/test.lua")
+    -- t:start()
+    --
+    -- local msg = ch:pop()
+    -- print("[DEBUG] ", msg)
+    net.init(conf.serverBaseURL)
+
     renderer.menu.init(conf)
     renderer.lobby.init(conf)
     renderer.waiting.init(conf)
@@ -93,12 +103,16 @@ function love.update(dt)
     if t >= delta then
         t = t - delta
         if game.currentState == "waiting" or game.currentState == "playing" then
-            local err = game.getMatchState(game.matchID)
-            if err then
-                print(err)
-            end
+            net.requestMatchState(reqID, game.matchID, api.authToken)
+            reqID = reqID + 1
+            -- local err = game.getMatchState(game.matchID)
+            -- if err then
+            --     print(err)
+            -- end
         end
     end
+
+    -- TODO: we need to call net.getResposnes so that we link it to our game state
 end
 
 function love.draw()
@@ -155,28 +169,36 @@ function love.keypressed(key, scancode, isrepeat)
 
     if game.currentState == "playing" then
         if scancode == "w" or key == "up" then
-            local _, err = api.submitCommand(game.matchID, "up")
-            if err then
-                print(err)
-            end
+            -- local _, err = api.submitCommand(game.matchID, "up")
+            -- if err then
+            --     print(err)
+            -- end
+            net.submitCommand(reqID, game.matchID, "up", api.authToken)
+            reqID = reqID + 1
         end
         if scancode == "d" or key == "right" then
-            local _, err = api.submitCommand(game.matchID, "right")
-            if err then
-                print(err)
-            end
+            -- local _, err = api.submitCommand(game.matchID, "right")
+            -- if err then
+            --     print(err)
+            -- end
+            net.submitCommand(reqID, game.matchID, "right", api.authToken)
+            reqID = reqID + 1
         end
         if scancode == "s" or key == "down" then
-            local _, err = api.submitCommand(game.matchID, "down")
-            if err then
-                print(err)
-            end
+            -- local _, err = api.submitCommand(game.matchID, "down")
+            -- if err then
+            --     print(err)
+            -- end
+            net.submitCommand(reqID, game.matchID, "down", api.authToken)
+            reqID = reqID + 1
         end
         if scancode == "a" or key == "left" then
-            local _, err = api.submitCommand(game.matchID, "left")
-            if err then
-                print(err)
-            end
+            -- local _, err = api.submitCommand(game.matchID, "left")
+            -- if err then
+            --     print(err)
+            -- end
+            net.submitCommand(reqID, game.matchID, "left", api.authToken)
+            reqID = reqID + 1
         end
     end
 end

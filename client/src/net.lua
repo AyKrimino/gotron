@@ -1,0 +1,43 @@
+local net = {}
+
+net.thread = nil
+net.reqCh = nil
+net.resCh = nil
+
+
+net.init = function(baseURL)
+    net.reqCh = love.thread.getChannel("requests")
+    net.resCh = love.thread.getChannel("responses")
+
+    net.thread = love.thread.newThread("src/networker.lua")
+    net.thread:start(baseURL)
+end
+
+net.submitCommand = function(reqID, matchID, direction, token)
+    net.reqCh:push({
+        id = reqID,
+        name = "submit_command",
+        args = {
+            matchID = matchID,
+            direction = direction,
+            token = token,
+        },
+    })
+end
+
+net.requestMatchState = function(reqID, matchID, token)
+    net.reqCh:push({
+        id = reqID,
+        name = "get_match_state",
+        args = {
+            matchID = matchID,
+            token = token,
+        }
+    })
+end
+
+net.getResponses = function()
+    return net.resCh:pop()
+end
+
+return net
