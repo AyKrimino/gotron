@@ -93,6 +93,7 @@ end
 local t = 0.0
 local delta = 0.1
 local matchStatePending = false
+local pendingID = -1
 function love.update(dt)
     t = t + dt
     if t >= delta then
@@ -100,8 +101,9 @@ function love.update(dt)
         if game.currentState == "waiting" or game.currentState == "playing" then
             if not matchStatePending then
                 net.requestMatchState(reqID, game.matchID, api.authToken)
-                reqID = reqID + 1
                 matchStatePending = true
+                pendingID = reqID
+                reqID = reqID + 1
             end
 
             local response = net.getResponses()
@@ -109,17 +111,19 @@ function love.update(dt)
                 return
             end
 
-            matchStatePending = false
+            if response.id == pendingID then
+                matchStatePending = false
 
-            if response.error then
-                print("[GoTron] " .. response.error)
-            elseif response.data then
-                game.matchState = response.data
+                if response.error then
+                    print("[GoTron] " .. response.error)
+                elseif response.data then
+                    game.matchState = response.data
 
-                if game.currentState == "waiting" and game.matchState.status == "ongoing" then
-                    game.transition("started")
-                elseif game.currentState == "playing" and (game.matchState.status == "draw" or game.matchState.status == "won" or game.matchState.status == "stopped") then
-                    game.transition("finished")
+                    if game.currentState == "waiting" and game.matchState.status == "ongoing" then
+                        game.transition("started")
+                    elseif game.currentState == "playing" and (game.matchState.status == "draw" or game.matchState.status == "won" or game.matchState.status == "stopped") then
+                        game.transition("finished")
+                    end
                 end
             end
         end
