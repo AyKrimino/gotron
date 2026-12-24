@@ -106,27 +106,27 @@ function love.update(dt)
                 reqID = reqID + 1
             end
 
-            while true do
-                local response = net.getResponses()
-                if not response then
-                    return
-                end
+        end
+    end
+    while true do
+        local response = net.getResponses()
+        if not response then
+            return
+        end
 
-                if response.name == "get_match_state" then
-                    if response.id == pendingID then
-                        matchStatePending = false
+        if response.name == "get_match_state" then
+            if response.id == pendingID then
+                matchStatePending = false
 
-                        if response.error then
-                            print("[GoTron] " .. response.error)
-                        elseif response.data then
-                            game.matchState = response.data
+                if response.error then
+                    print("[GoTron] " .. response.error)
+                elseif response.data then
+                    game.matchState = response.data
 
-                            if game.currentState == "waiting" and game.matchState.status == "ongoing" then
-                                game.transition("started")
-                            elseif game.currentState == "playing" and (game.matchState.status == "draw" or game.matchState.status == "won" or game.matchState.status == "stopped") then
-                                game.transition("finished")
-                            end
-                        end
+                    if game.currentState == "waiting" and game.matchState.status == "ongoing" then
+                        game.transition("started")
+                    elseif game.currentState == "playing" and (game.matchState.status == "draw" or game.matchState.status == "won" or game.matchState.status == "stopped") then
+                        game.transition("finished")
                     end
                 end
             end
