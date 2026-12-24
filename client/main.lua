@@ -92,21 +92,27 @@ end
 
 local t = 0.0
 local delta = 0.1
+local matchStatePending = false
 function love.update(dt)
     t = t + dt
     if t >= delta then
         t = t - delta
         if game.currentState == "waiting" or game.currentState == "playing" then
-            net.requestMatchState(reqID, game.matchID, api.authToken)
-            reqID = reqID + 1
+            if not matchStatePending then
+                net.requestMatchState(reqID, game.matchID, api.authToken)
+                reqID = reqID + 1
+                matchStatePending = true
+            end
 
             local response = net.getResponses()
             if not response or response.name ~= "get_match_state" then
                 return
             end
 
+            matchStatePending = false
+
             if response.error then
-                print("[GoTron] " .. err.code .. ": " .. err.message)
+                print("[GoTron] " .. response.error)
             elseif response.data then
                 game.matchState = response.data
 
