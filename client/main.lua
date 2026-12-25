@@ -24,7 +24,8 @@ local lobbyFocus = false
 local authenticationPending = false
 local matchStatePending = false
 local reqID = 1
-local pendingID = -1
+local pendingMatchStateID = -1
+local pendingAuthID = -1
 
 local function handleCreateGuest()
     if username == "" then
@@ -34,7 +35,7 @@ local function handleCreateGuest()
 
     if not authenticationPending then
         net.authenticate(reqID, username)
-        pendingID = reqID
+        pendingAuthID = reqID
         reqID = reqID + 1
 
         game.authenticate(username)
@@ -106,7 +107,7 @@ function love.update(dt)
             if not matchStatePending then
                 net.requestMatchState(reqID, game.matchID, api.authToken)
                 matchStatePending = true
-                pendingID = reqID
+                pendingMatchStateID = reqID
                 reqID = reqID + 1
             end
         end
@@ -119,16 +120,19 @@ function love.update(dt)
         end
 
         if response.error then
-            print("[GoTron] " .. response.error)
-            game.error = response.error
+            if response.id == pendingAuthID then
+                print("[GoTron] " .. response.error.message)
+                game.error = response.error
+                menuErr = response.error.message
 
-            if response.name == "create_guest" then
-                game.transition("failure")
+                if response.name == "create_guest" then
+                    game.transition("failure")
+                end
             end
         end
 
         if response.name == "create_guest" then
-            if response.id == pendingID then
+            if response.id == pendingAuthID then
                 authenticationPending = false
 
                 if response.data then
@@ -141,7 +145,7 @@ function love.update(dt)
         end
 
         if response.name == "get_match_state" then
-            if response.id == pendingID then
+            if response.id == pendingMatchStateID then
                 matchStatePending = false
 
                 if response.data then
