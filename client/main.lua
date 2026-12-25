@@ -21,8 +21,9 @@ local menuFocus = false
 local matchID = ""
 local lobbyErr = ""
 local lobbyFocus = false
+local authenticationPending = false
+local matchStatePending = false
 local reqID = 1
-local createGuestPending = false
 local pendingID = -1
 
 local function handleCreateGuest()
@@ -31,22 +32,17 @@ local function handleCreateGuest()
         return
     end
 
-    -- local err = game.authenticate(username)
-    -- if err then
-    --     menuErr = game.error.message
-    --     return
-    -- end
-    if not createGuestPending then
+    if not authenticationPending then
         net.authenticate(reqID, username)
         pendingID = reqID
         reqID = reqID + 1
 
-        game.transition("next")
+        game.authenticate(username)
 
         username = ""
         menuErr = ""
         menuFocus = false
-        createGuestPending = true
+        authenticationPending = true
     end
 end
 
@@ -102,7 +98,6 @@ end
 
 local t = 0.0
 local delta = 0.1
-local matchStatePending = false
 function love.update(dt)
     t = t + dt
     if t >= delta then
@@ -129,7 +124,7 @@ function love.update(dt)
 
         if response.name == "create_guest" then
             if response.id == pendingID then
-                createGuestPending = false
+                authenticationPending = false
 
                 if response.data then
                     game.username = response.data.username

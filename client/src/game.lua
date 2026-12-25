@@ -104,17 +104,7 @@ end
 game.authenticate = function(username)
     game.next()
 
-    local guest, err = api.createGuest(username)
-    if err then
-        game.error = err
-        print("[GoTron] " .. err.code .. ": " .. err.message)
-        game.transition("failure")
-        return err
-    end
-
     game.username = username
-    game.userID = guest.user_id
-    game.transition("success")
 
     return nil
 end
