@@ -22,6 +22,8 @@ local matchID = ""
 local lobbyErr = ""
 local lobbyFocus = false
 local reqID = 1
+local createGuestPending = false
+local pendingID = -1
 
 local function handleCreateGuest()
     if username == "" then
@@ -29,15 +31,23 @@ local function handleCreateGuest()
         return
     end
 
-    local err = game.authenticate(username)
-    if err then
-        menuErr = game.error.message
-        return
-    end
+    -- local err = game.authenticate(username)
+    -- if err then
+    --     menuErr = game.error.message
+    --     return
+    -- end
+    if not createGuestPending then
+        net.authenticate(reqID, username)
+        pendingID = reqID
+        reqID = reqID + 1
 
-    username = ""
-    menuErr = ""
-    menuFocus = false
+        game.transition("next")
+
+        username = ""
+        menuErr = ""
+        menuFocus = false
+        createGuestPending = true
+    end
 end
 
 local function handleCreateMatch()
@@ -93,7 +103,6 @@ end
 local t = 0.0
 local delta = 0.1
 local matchStatePending = false
-local pendingID = -1
 function love.update(dt)
     t = t + dt
     if t >= delta then
@@ -105,22 +114,37 @@ function love.update(dt)
                 pendingID = reqID
                 reqID = reqID + 1
             end
-
         end
     end
+
     while true do
         local response = net.getResponses()
         if not response then
             return
         end
 
+        if response.error then
+            print("[GoTron] " .. response.error)
+        end
+
+        if response.name == "create_guest" then
+            if response.id == pendingID then
+                createGuestPending = false
+
+                if response.data then
+                    game.username = response.data.username
+                    game.userID = response.data.user_id
+                    api.authToken = response.data.token
+                    game.transition("success")
+                end
+            end
+        end
+
         if response.name == "get_match_state" then
             if response.id == pendingID then
                 matchStatePending = false
 
-                if response.error then
-                    print("[GoTron] " .. response.error)
-                elseif response.data then
+                if response.data then
                     game.matchState = response.data
 
                     if game.currentState == "waiting" and game.matchState.status == "ongoing" then

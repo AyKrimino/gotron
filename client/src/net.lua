@@ -25,6 +25,10 @@ net.submitCommand = function(reqID, matchID, direction, token)
     })
 end
 
+net.authenticate = function(reqID, username)
+    net.reqCh:push({ id = reqID, name = "create_guest", args = { username = username } })
+end
+
 net.requestMatchState = function(reqID, matchID, token)
     net.reqCh:push({
         id = reqID,
