@@ -120,14 +120,20 @@ function love.update(dt)
         end
 
         if response.error then
+            print("[GoTron] " .. response.error.message)
+            game.error = response.error
+            menuErr = response.error.message
+
             if response.id == pendingAuthID then
-                print("[GoTron] " .. response.error.message)
-                game.error = response.error
-                menuErr = response.error.message
+                authenticationPending = false
 
                 if response.name == "create_guest" then
                     game.transition("failure")
                 end
+            end
+
+            if response.id == pendingMatchStateID then
+                matchStatePending = false
             end
         end
 
