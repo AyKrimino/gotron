@@ -120,6 +120,11 @@ function love.update(dt)
 
         if response.error then
             print("[GoTron] " .. response.error)
+            game.error = response.error
+
+            if response.name == "create_guest" then
+                game.transition("failure")
+            end
         end
 
         if response.name == "create_guest" then
