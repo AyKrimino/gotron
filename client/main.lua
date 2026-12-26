@@ -149,9 +149,7 @@ function love.update(dt)
 
             -- response.name == "create_match" or response.name == "join_match"
             if response.data then
-                game.matchID = response.data.match_id
-                game.playerID = response.data.player_id
-                game.next()
+                game.setMatch(response.data.match_id, response.data.player_id)
             end
         end
 
@@ -159,10 +157,8 @@ function love.update(dt)
             authenticationPending = false
 
             if response.data then
-                game.username = response.data.username
-                game.userID = response.data.user_id
                 api.authToken = response.data.token
-                game.transition("success")
+                game.setGuest(response.data.user_id, response.data.username)
             end
         end
 

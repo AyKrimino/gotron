@@ -1,5 +1,3 @@
-local api = require("src/api")
-
 local game = {}
 
 local states = {
@@ -99,6 +97,18 @@ game.transition = function(event)
     game.enterCurrentState()
 
     return true
+end
+
+game.setMatch = function(matchID, playerID)
+    game.matchID = matchID
+    game.playerID = playerID
+    game.next()
+end
+
+game.setGuest = function(userID, username)
+    game.userID = userID
+    game.username = username
+    game.transition("success")
 end
 
 game.authenticate = function(username)
