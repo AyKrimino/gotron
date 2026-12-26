@@ -128,6 +128,14 @@ game.setCurrentMatchFinished = function()
     game.transition("finished")
 end
 
+game.reset = function()
+    game.matchID = nil
+    game.playerID = nil
+    game.matchState = nil
+    game.error = nil
+    game.result = nil
+end
+
 game.authenticate = function(username)
     game.next()
 

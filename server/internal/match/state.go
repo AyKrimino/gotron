@@ -72,8 +72,8 @@ func (s *matchState) details() MatchDetails {
 			Height: s.arena.height,
 			Grid:   copyGrid(s.arena.grid),
 		},
-		Players:          make([]PlayerDetails, 0, len(s.players)),
-		MaxPlayersCount:  len(s.players),
+		Players:         make([]PlayerDetails, 0, len(s.players)),
+		MaxPlayersCount: len(s.players),
 	}
 
 	if s.result == MatchWon {

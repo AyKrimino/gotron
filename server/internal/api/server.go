@@ -459,6 +459,11 @@ func (s *server) getGameState(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	status := m.Details().Status
+	if status == "draw" || status == "won" || status == "stopped" {
+		user.InGame = false
+	}
+
 	slog.Info(
 		"match state fetched successfully",
 		"user_id", user.UserID,

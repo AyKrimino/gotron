@@ -276,12 +276,19 @@ function love.mousepressed(x, y, button)
             end
         end
     elseif game.currentState == "finished" then
-        local backToMenu = renderer.finished.handleMousePressed(x, y , button)
+        local backToMenu = renderer.finished.handleMousePressed(x, y, button)
         if backToMenu then
+            game.reset()
+            matchID = ""
+            lobbyErr = ""
+            lobbyFocus = false
             local success, err = game.next()
             if not success then
                 print(err)
             end
+            -- keep the same guest session
+            game.next()
+            game.transition("success")
         end
     end
 end
