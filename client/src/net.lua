@@ -29,6 +29,14 @@ net.authenticate = function(reqID, username)
     net.reqCh:push({ id = reqID, name = "create_guest", args = { username = username } })
 end
 
+net.createMatch = function(reqID, playersCount, token)
+    net.reqCh:push({ id = reqID, name = "create_match", args = { playersCount = playersCount, token = token } })
+end
+
+net.joinMatch = function(reqID, matchID, token)
+    net.reqCh:push({ id = reqID, name = "join_match", args = { matchID = matchID, token = token } })
+end
+
 net.requestMatchState = function(reqID, matchID, token)
     net.reqCh:push({
         id = reqID,

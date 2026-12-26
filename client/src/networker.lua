@@ -9,24 +9,22 @@ local function processRequests()
 
         if req.name == "get_match_state" then
             local state, err = api.getMatchState(req.args.matchID)
-            if err then
-                resCh:push({ id = req.id, name = req.name, data = nil, error = err })
-            else
-                resCh:push({ id = req.id, name = req.name, data = state, error = nil })
-            end
+            resCh:push({ id = req.id, name = req.name, data = state, error = err })
         elseif req.name == "create_guest" then
             local guest, err = api.createGuest(req.args.username)
-            if err then
-                resCh:push({ id = req.id, name = req.name, data = nil, error = err })
-            else
-                resCh:push({ id = req.id, name = req.name, data = guest, error = nil })
-            end
+            resCh:push({ id = req.id, name = req.name, data = guest, error = err })
+        elseif req.name == "create_match" then
+            local match, err = api.createMatch(req.args.playersCount)
+            resCh:push({ id = req.id, name = req.name, data = match, error = err })
+        elseif req.name == "join_match" then
+            local response, err = api.joinMatch(req.args.matchID)
+            resCh:push({ id = req.id, name = req.name, data = response, error = err })
         elseif req.name == "submit_command" then
             local _, err = api.submitCommand(req.args.matchID, req.args.direction)
             if err then
                 resCh:push({ id = req.id, name = req.name, data = nil, error = err })
             else
-                resCh:push({ id = req.id, name = req.name, response = { message = "command submitted successfully" }, error = nil })
+                resCh:push({ id = req.id, name = req.name, data = { message = "command submitted successfully" }, error = nil })
             end
         end
     end

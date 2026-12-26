@@ -21,11 +21,13 @@ local menuFocus = false
 local matchID = ""
 local lobbyErr = ""
 local lobbyFocus = false
+local reqID = 1
 local authenticationPending = false
 local matchStatePending = false
-local reqID = 1
+local lobbyPending = false
 local pendingMatchStateID = -1
 local pendingAuthID = -1
+local pendingLobbyID = -1
 
 local function handleCreateGuest()
     if username == "" then
@@ -50,13 +52,13 @@ end
 local function handleCreateMatch()
     local playersCount = 2 -- TODO: support more players
 
-    local err = game.createMatch(playersCount)
-    if err then
-        lobbyErr = game.error.message
-        return
+    if not lobbyPending then
+        net.createMatch(reqID, playersCount, api.authToken)
+        pendingLobbyID = reqID
+        reqID = reqID + 1
+        lobbyPending = true
+        lobbyErr = ""
     end
-
-    lobbyErr = ""
 end
 
 local function handleJoinMatch()
@@ -65,15 +67,15 @@ local function handleJoinMatch()
         return
     end
 
-    local err = game.joinMatch(matchID)
-    if err then
-        lobbyErr = game.error.message
-        return
+    if not lobbyPending then
+        net.joinMatch(reqID, matchID, api.authToken)
+        pendingLobbyID = reqID
+        reqID = reqID + 1
+        lobbyPending = true
+        lobbyErr = ""
+        lobbyFocus = false
+        matchID = ""
     end
-
-    matchID = ""
-    lobbyErr = ""
-    lobbyFocus = false
 end
 
 function love.load()
@@ -122,9 +124,9 @@ function love.update(dt)
         if response.error then
             print("[GoTron] " .. response.error.message)
             game.error = response.error
-            menuErr = response.error.message
 
             if response.id == pendingAuthID then
+                menuErr = response.error.message
                 authenticationPending = false
 
                 if response.name == "create_guest" then
@@ -132,36 +134,48 @@ function love.update(dt)
                 end
             end
 
+            if response.id == pendingLobbyID then
+                lobbyErr = response.error.message
+                lobbyPending = false
+            end
+
             if response.id == pendingMatchStateID then
                 matchStatePending = false
             end
         end
 
-        if response.name == "create_guest" then
-            if response.id == pendingAuthID then
-                authenticationPending = false
+        if response.id == pendingLobbyID then
+            lobbyPending = false
 
-                if response.data then
-                    game.username = response.data.username
-                    game.userID = response.data.user_id
-                    api.authToken = response.data.token
-                    game.transition("success")
-                end
+            -- response.name == "create_match" or response.name == "join_match"
+            if response.data then
+                game.matchID = response.data.match_id
+                game.playerID = response.data.player_id
+                game.next()
             end
         end
 
-        if response.name == "get_match_state" then
-            if response.id == pendingMatchStateID then
-                matchStatePending = false
+        if response.name == "create_guest" and response.id == pendingAuthID then
+            authenticationPending = false
 
-                if response.data then
-                    game.matchState = response.data
+            if response.data then
+                game.username = response.data.username
+                game.userID = response.data.user_id
+                api.authToken = response.data.token
+                game.transition("success")
+            end
+        end
 
-                    if game.currentState == "waiting" and game.matchState.status == "ongoing" then
-                        game.transition("started")
-                    elseif game.currentState == "playing" and (game.matchState.status == "draw" or game.matchState.status == "won" or game.matchState.status == "stopped") then
-                        game.transition("finished")
-                    end
+        if response.name == "get_match_state" and response.id == pendingMatchStateID then
+            matchStatePending = false
+
+            if response.data then
+                game.matchState = response.data
+
+                if game.currentState == "waiting" and game.matchState.status == "ongoing" then
+                    game.transition("started")
+                elseif game.currentState == "playing" and (game.matchState.status == "draw" or game.matchState.status == "won" or game.matchState.status == "stopped") then
+                    game.transition("finished")
                 end
             end
         end
