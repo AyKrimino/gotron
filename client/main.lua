@@ -81,15 +81,6 @@ end
 function love.load()
     love.keyboard.setKeyRepeat(true)
 
-    api.init(conf.serverBaseURL)
-    local success, err = api.checkHealth()
-
-    if not success then
-        print("[GoTron] " .. err.code .. ": " .. err.message)
-        love.event.quit()
-        return
-    end
-
     net.init(conf.serverBaseURL)
 
     renderer.menu.init(conf)
@@ -124,6 +115,10 @@ function love.update(dt)
         if response.error then
             print("[GoTron] " .. response.error.message)
             game.error = response.error
+
+            if response.name == "health_check" then
+                love.event.quit()
+            end
 
             if response.id == pendingAuthID then
                 menuErr = response.error.message

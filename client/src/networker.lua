@@ -36,7 +36,7 @@ local function start(...)
     local success, err = api.checkHealth()
     if not success then
         local resCh = love.thread.getChannel("responses")
-        resCh:push({ response = nil, error = err })
+        resCh:push({ name = "health_check", error = err })
     else
         processRequests()
     end
