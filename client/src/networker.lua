@@ -19,6 +19,9 @@ local function processRequests()
         elseif req.name == "join_match" then
             local response, err = api.joinMatch(req.args.matchID)
             resCh:push({ id = req.id, name = req.name, data = response, error = err })
+        elseif req.name == "cancel_match" then
+            local response, err = api.cancelMatch(req.args.matchID)
+            resCh:push({ id = req.id, name = req.name, data = response, erorr = err })
         elseif req.name == "submit_command" then
             local _, err = api.submitCommand(req.args.matchID, req.args.direction)
             if err then

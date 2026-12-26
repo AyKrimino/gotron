@@ -27,6 +27,7 @@ type Manager interface {
 	Run(ctx context.Context)
 	CreateMatch(playersCount int) (int, error)
 	JoinMatch(matchID int) (int8, error)
+	CancelMatch(matchID int) error
 	SubmitCommand(matchID int, playerID int8, dir Direction) error
 	GetMatch(matchID int) (*matchSession, error)
 	GetMatches() map[int]*matchSession
@@ -133,12 +134,12 @@ func (m *manager) SubmitCommand(matchID int, playerID int8, dir Direction) error
 }
 
 func (m *manager) JoinMatch(matchID int) (int8, error) {
-	m.mu.Lock()
+	m.mu.RLock()
 	if m.shuttingDown {
-		m.mu.Unlock()
+		m.mu.RUnlock()
 		return -1, ErrCannotJoinMatchWhileShuttingDown
 	}
-	m.mu.Unlock()
+	m.mu.RUnlock()
 
 	var playerID int8 = -1
 
@@ -172,6 +173,39 @@ func (m *manager) JoinMatch(matchID int) (int8, error) {
 	}
 
 	return playerID, nil
+}
+
+func (m *manager) CancelMatch(matchID int) error {
+	m.mu.RLock()
+	if m.shuttingDown {
+		m.mu.RUnlock()
+		return ErrCannotCancelMatchWhileShuttingDown
+	}
+	m.mu.RUnlock()
+
+	match, err := m.GetMatch(matchID)
+	if err != nil {
+		return err
+	}
+
+	match.mu.Lock()
+	defer match.mu.Unlock()
+	if !match.state.isMatchWaiting() {
+		if match.state.isMatchReady() {
+			return ErrCannotCancelMatchInReadyState
+		}
+		if match.state.isMatchFinished() {
+			return ErrCannotCancelMatchInFinishedState
+		}
+		if match.state.isMatchRunning() {
+			return ErrCannotCancelMatchInRunningState
+		}
+		return ErrCannotCancelMatch
+	}
+
+	match.state.setMatchStopped()
+
+	return nil
 }
 
 func (m *manager) CreateMatch(playersCount int) (int, error) {

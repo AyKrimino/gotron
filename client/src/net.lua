@@ -37,6 +37,10 @@ net.joinMatch = function(reqID, matchID, token)
     net.reqCh:push({ id = reqID, name = "join_match", args = { matchID = matchID, token = token } })
 end
 
+net.cancelMatch = function(reqID, matchID, token)
+    net.reqCh:push({ id = reqID, name = "cancel_match", args = { matchID = matchID, token = token } })
+end
+
 net.requestMatchState = function(reqID, matchID, token)
     net.reqCh:push({
         id = reqID,

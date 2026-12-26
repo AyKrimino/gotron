@@ -73,8 +73,8 @@ func (g *guestSession) isInGame() bool {
 	return g.InGame
 }
 
-func (g *guestSession) setUserInGame() {
-	g.InGame = true
+func (g *guestSession) setUserInGame(inGame bool) {
+	g.InGame = inGame
 }
 
 func (g *guestSession) validate() error {
@@ -116,6 +116,16 @@ func (s *server) newRouter() http.Handler {
 			s.authMiddleware(
 				http.HandlerFunc(
 					s.joinMatchHandler,
+				),
+			),
+		),
+	)
+	mux.Handle(
+		"POST /api/v1/matches/{id}/cancel",
+		s.removeExpiredGuestsMiddleware(
+			s.authMiddleware(
+				http.HandlerFunc(
+					s.cancelMatchHandler,
 				),
 			),
 		),
@@ -236,7 +246,7 @@ func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user.setUserInGame()
+	user.setUserInGame(true)
 	user.MatchID = matchID
 	user.PlayerID = 1 // the player who create the match is the first player
 
@@ -294,9 +304,7 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: we need a way to mark user ended game when game has been finished
-	user.setUserInGame()
-
+	user.setUserInGame(true)
 	user.MatchID = matchID
 	user.PlayerID = playerID
 
@@ -307,6 +315,64 @@ func (s *server) joinMatchHandler(w http.ResponseWriter, r *http.Request) {
 	)
 
 	writeJSON(w, http.StatusCreated, map[string]any{"match_id": matchID, "player_id": user.PlayerID})
+}
+
+func (s *server) cancelMatchHandler(w http.ResponseWriter, r *http.Request) {
+	user := r.Context().Value(userKey).(*guestSession)
+
+	matchIDStr := r.PathValue("id")
+	if matchIDStr == "" {
+		http.Error(w, "invalid JSON", http.StatusBadRequest)
+		return
+	}
+	matchID, err := strconv.Atoi(matchIDStr)
+	if err != nil {
+		slog.Error("error cancelling match", "match_id_error", err.Error())
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if user.MatchID != matchID {
+		slog.Warn(
+			"unauthorized match access",
+			"user_id", user.UserID,
+			"requested_match_id", matchID,
+			"user_match_id", user.MatchID,
+		)
+		http.Error(w, "you are not part of this match", http.StatusForbidden)
+		return
+	}
+
+	if err := s.manager.CancelMatch(matchID); err != nil {
+		slog.Error("error cancelling match", "match_cancellation_error", err.Error())
+		if errors.Is(err, match.ErrCannotCancelMatchWhileShuttingDown) {
+			http.Error(w, err.Error(), http.StatusServiceUnavailable)
+			return
+		}
+		if errors.Is(err, match.ErrMatchNotFound) {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		if errors.Is(err, match.ErrCannotCancelMatch) ||
+			errors.Is(err, match.ErrCannotCancelMatchInReadyState) ||
+			errors.Is(err, match.ErrCannotCancelMatchInFinishedState) ||
+			errors.Is(err, match.ErrCannotCancelMatchInRunningState) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	user.setUserInGame(false)
+
+	slog.Info(
+		"user cancelled match", "user_id", user.UserID,
+		"username", user.Username,
+		"match_id", matchID,
+	)
+
+	writeJSON(w, http.StatusOK, map[string]string{"message": "match cancelled successfully"})
 }
 
 func (s *server) getMatchHandler(w http.ResponseWriter, r *http.Request) {
@@ -459,7 +525,7 @@ func (s *server) getGameState(w http.ResponseWriter, r *http.Request) {
 
 	status := m.Details().Status
 	if status == "draw" || status == "won" || status == "stopped" {
-		user.InGame = false
+		user.setUserInGame(false)
 	}
 
 	slog.Info(

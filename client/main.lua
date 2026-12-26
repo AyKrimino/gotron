@@ -25,9 +25,11 @@ local reqID = 1
 local authenticationPending = false
 local matchStatePending = false
 local lobbyPending = false
+local waitingPending = false
 local pendingMatchStateID = -1
 local pendingAuthID = -1
 local pendingLobbyID = -1
+local pendingWaitingID = -1
 
 local function handleCreateGuest()
     if username == "" then
@@ -121,6 +123,10 @@ function love.update(dt)
                 love.event.quit()
             end
 
+            if response.id == pendingWaitingID and response.name == "cancel_match" then
+                waitingPending = false
+            end
+
             if response.id == pendingAuthID then
                 menuErr = response.error.message
                 authenticationPending = false
@@ -146,6 +152,15 @@ function love.update(dt)
             -- response.name == "create_match" or response.name == "join_match"
             if response.data then
                 game.setMatch(response.data.match_id, response.data.player_id)
+            end
+        end
+
+        if response.id == pendingWaitingID and response.name == "cancel_match" and response.data then
+            waitingPending = false
+
+            local success, err = game.transition("cancel")
+            if not success then
+                print(err)
             end
         end
 
@@ -199,7 +214,6 @@ function love.draw()
         love.graphics.print("[DEBUG] State: playing", 10, 10)
     elseif state == "finished" then
         renderer.finished.draw(game.matchID, game.result)
-        -- love.graphics.print("[DEBUG] State: finished", 10, 10)
     end
 end
 
@@ -269,11 +283,11 @@ function love.mousepressed(x, y, button)
         end
     elseif game.currentState == "waiting" then
         local cancel = renderer.waiting.handleMousePressed(x, y, button)
-        if cancel then
-            local success, err = game.transition("cancel") -- TODO: cancelling should be sent to server, so that the user created match or joined match, got removed.
-            if not success then
-                print(err)
-            end
+        if cancel and not waitingPending then
+            net.cancelMatch(reqID, game.matchID, api.authToken)
+            pendingWaitingID = reqID
+            waitingPending = true
+            reqID = reqID + 1
         end
     elseif game.currentState == "finished" then
         local backToMenu = renderer.finished.handleMousePressed(x, y, button)

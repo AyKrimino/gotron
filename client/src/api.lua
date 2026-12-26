@@ -133,6 +133,19 @@ api.joinMatch = function(matchID)
     return response, nil
 end
 
+api.cancelMatch = function(matchID)
+    print("[GoTron] cancelling match...")
+
+    local _, err = api.request("POST", "/matches/" .. matchID .. "/cancel", nil, true)
+    if err then
+        return nil, err
+    end
+
+    print("[GoTron] match " .. matchID .. " cancelled successfully")
+
+    return true, nil
+end
+
 api.createMatch = function(playersCount)
     print("[GoTron] creating match...")
 
