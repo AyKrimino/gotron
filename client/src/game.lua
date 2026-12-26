@@ -63,6 +63,7 @@ game.init = function()
     game.userID = nil
     game.matchState = nil
     game.error = nil
+    game.result = nil
 
     game.enterCurrentState()
 end
@@ -109,6 +110,22 @@ game.setGuest = function(userID, username)
     game.userID = userID
     game.username = username
     game.transition("success")
+end
+
+game.setCurrentMatchFinished = function()
+    if game.matchState.status == "draw" then
+        game.result = "draw"
+    elseif game.matchState.status == "won" then
+        if game.matchState.winner_id == game.playerID then
+            game.result = "win"
+        else
+            game.result = "lose"
+        end
+    elseif game.matchState.status == "stopped" then
+        game.result = "stopped"
+    end
+
+    game.transition("finished")
 end
 
 game.authenticate = function(username)

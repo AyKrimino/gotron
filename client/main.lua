@@ -86,6 +86,7 @@ function love.load()
     renderer.menu.init(conf)
     renderer.lobby.init(conf)
     renderer.waiting.init(conf)
+    renderer.finished.init(conf)
 
     game.init()
 end
@@ -166,7 +167,7 @@ function love.update(dt)
                 if game.currentState == "waiting" and game.matchState.status == "ongoing" then
                     game.transition("started")
                 elseif game.currentState == "playing" and (game.matchState.status == "draw" or game.matchState.status == "won" or game.matchState.status == "stopped") then
-                    game.transition("finished")
+                    game.setCurrentMatchFinished()
                 end
             end
         end
@@ -197,7 +198,8 @@ function love.draw()
         love.graphics.setColor(1, 1, 1)
         love.graphics.print("[DEBUG] State: playing", 10, 10)
     elseif state == "finished" then
-        love.graphics.print("[DEBUG] State: finished", 10, 10)
+        renderer.finished.draw(game.matchID, game.result)
+        -- love.graphics.print("[DEBUG] State: finished", 10, 10)
     end
 end
 
@@ -269,6 +271,14 @@ function love.mousepressed(x, y, button)
         local cancel = renderer.waiting.handleMousePressed(x, y, button)
         if cancel then
             local success, err = game.transition("cancel") -- TODO: cancelling should be sent to server, so that the user created match or joined match, got removed.
+            if not success then
+                print(err)
+            end
+        end
+    elseif game.currentState == "finished" then
+        local backToMenu = renderer.finished.handleMousePressed(x, y , button)
+        if backToMenu then
+            local success, err = game.next()
             if not success then
                 print(err)
             end

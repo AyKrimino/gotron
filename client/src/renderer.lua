@@ -176,6 +176,52 @@ waiting.handleMousePressed = function(x, y, button)
     return btn
 end
 
+renderer.finished = {}
+
+local finished = renderer.finished
+
+finished.init = function(conf)
+    finished.buttonWidth = 400
+    finished.buttonHeight = 60
+    finished.buttonX, finished.buttonY = renderer.center(
+        finished.buttonWidth, finished.buttonHeight,
+        conf.windowWidth, conf.windowHeight, 0, 0
+    )
+end
+
+finished.draw = function(matchID, result)
+    renderer.drawLabel("Match " .. matchID, 10, 0, { 0, 0, 1 })
+
+    if result == "win" then
+        renderer.drawLabel("You Win", 10, 30, { 0, 1, 0 })
+    elseif result == "lose" then
+        renderer.drawLabel("You Lose", 10, 30, { 1, 0, 0 })
+    elseif result == "draw" then
+        renderer.drawLabel("Draw Match", 10, 30, { 0.1, 0.1, 0.1 })
+    elseif result == "stopped" then
+        renderer.drawLabel("Match Stopped", 10, 30, { 0.5, 0, 0.5 })
+    end
+
+    renderer.drawButton(
+        "Back To Menu",
+        finished.buttonX,
+        finished.buttonY,
+        finished.buttonWidth,
+        finished.buttonHeight
+    )
+end
+
+finished.handleMousePressed = function(x, y, button)
+    if button ~= 1 then
+        return nil
+    end
+
+    local btn = x >= finished.buttonX and x <= finished.buttonX + finished.buttonWidth and
+        y >= finished.buttonY and y <= finished.buttonY + finished.buttonHeight
+
+    return btn
+end
+
 renderer.center = function(width, height, parentWidth, parentHeight, parentX, parentY)
     return parentX + (parentWidth / 2) - (width / 2),
         parentY + (parentHeight / 2) - (height / 2)
