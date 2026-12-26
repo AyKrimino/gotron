@@ -221,9 +221,6 @@ func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO: we need a way to mark user ended game when game has been finished
-	user.setUserInGame()
-
 	matchID, err := s.manager.CreateMatch(c.PlayersCount)
 	if err != nil {
 		slog.Error("error creating match", "create_match_error", err.Error())
@@ -239,6 +236,7 @@ func (s *server) createMatchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	user.setUserInGame()
 	user.MatchID = matchID
 	user.PlayerID = 1 // the player who create the match is the first player
 
